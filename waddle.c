@@ -180,7 +180,7 @@ static void *memset(void *dst, int c, size_t n) {
 }
 
 static int strcmp(const char *x, const char *y) {
-	while (*x && *y && *x != *y)
+	while (*x && *y && *x == *y)
 		x++, y++;
 	return (int)*x - (int)*y;
 }
@@ -361,10 +361,12 @@ int main(int argc, char **argv) {
 	// do not fucking change the location of this code
 	// change it just a bit and EPERM EPERM EPERM EPERM
 	// I'm losing my goddamn mind
-	if (mkdir("/proc", 0700) < 0)
-		return -fail("mkdir /proc");
-	if (mount("proc", "/proc", "proc", MS_NOSUID|MS_NODEV|MS_NOEXEC, NULL) < 0)
-		return -fail("mount /proc");
+	if (conf.flags & CONFIG_FLAG_MOUNT_PROC) {
+		if (mkdir("/proc", 0700) < 0)
+			return -fail("mkdir /proc");
+		if (mount("proc", "/proc", "proc", MS_NOSUID|MS_NODEV|MS_NOEXEC, NULL) < 0)
+			return -fail("mount /proc");
+	}
 
 #if 0
 	if (copyfile("/a.out", "/root/tmp/a.out") < 0)
