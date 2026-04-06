@@ -279,7 +279,8 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 	++argv;
 	while (argv != end) {
 		a = *argv;
-		if (a[0] != '-' || streq(a, "--")) {
+		if (streq(a, "--")) {
+			++argv;
 			break;
 		}
 		if (streq(a, "--mount-proc")) {
