@@ -388,5 +388,6 @@ int main(int argc, char **argv) {
 	if (umount2("/root", MNT_DETACH) < 0)
 		return -fail("umount /root");
 
-	return execve(conf.child_argv[0], conf.child_argv, NULL);
+	execve(conf.child_argv[0], conf.child_argv, NULL);
+	return -fail("exec");
 }
