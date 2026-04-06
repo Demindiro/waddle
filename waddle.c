@@ -1,6 +1,8 @@
 #include <stdint.h>       // SIZE_MAX
 #include <sys/types.h>    // size_t, ssize_t
 
+#define PATH_MAX  4096
+
 #ifdef __x86_64__
 # define SYS_WRITE          1
 # define SYS_OPEN           2
@@ -172,6 +174,15 @@ static size_t strlen(const char *s) {
 	return e - s;
 }
 
+static void *memcpy(void *dst, const void *src, size_t n) {
+	char *d = dst, *e = d + n;
+	const char *s = src;
+
+	while (d != e)
+		*d++ = *s++;
+	return dst;
+}
+
 static void *memset(void *dst, int c, size_t n) {
 	char *d = dst, *e = d + n;
 	while (d != e)
@@ -185,10 +196,26 @@ static int strcmp(const char *x, const char *y) {
 	return (int)*x - (int)*y;
 }
 
+static void *strcpy(char *dst, const char *src) {
+	return memcpy(dst, src, strlen(src) + 1);
+}
+
+static void *strcat(char *dst, const char *src) {
+	return strcpy(dst + strlen(dst), src);
+}
+
+
+#define MAX_BIND_MOUNTS   100
+
+struct bind_mount {
+	char *target, *source;
+};
 
 struct config {
+	struct bind_mount bind_mounts[MAX_BIND_MOUNTS];
 	char **child_argv;
 	int child_argc;
+	int num_bind_mounts;
 	int flags;
 };
 
@@ -278,26 +305,44 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 	memset(conf, 0, sizeof(conf));
 	++argv;
 	while (argv != end) {
-		a = *argv;
+		a = *argv++;
 		if (streq(a, "--")) {
-			++argv;
 			break;
 		}
 		if (streq(a, "--mount-proc")) {
 			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
+		} else if (streq(a, "--bind-ro")) {
+			if (end - argv < 2)
+				return fail("--bind-ro <target> <source>");
+			conf->bind_mounts[conf->num_bind_mounts].target = *argv++;
+			conf->bind_mounts[conf->num_bind_mounts].source = *argv++;
+			++conf->num_bind_mounts;
 		} else {
 			return fail("argument");
 		}
-		++argv;
 	}
 	conf->child_argv = argv;
 	conf->child_argc = end - argv;
 	return 0;
 }
 
+static int apply_bind_mounts(struct config *conf) {
+	struct bind_mount *x = conf->bind_mounts, *end = x + conf->num_bind_mounts;
+	char buf[PATH_MAX];
+
+	while (x != end) {
+		strcpy(buf, "/root/");
+		strcat(buf, x->source);
+		if (bind(buf, x->target) < 0)
+			return -fail("bind");
+		++x;
+	}
+	return 0;
+}
 
 int main(int argc, char **argv) {
 	struct config conf;
+	struct bind_mount *bind_mount;
 	int ret, fd;
 
 	if (parse_argc(argc, argv, &conf) < 0)
@@ -369,24 +414,8 @@ int main(int argc, char **argv) {
 			return -fail("mount /proc");
 	}
 
-#if 0
-	if (copyfile("/a.out", "/root/tmp/a.out") < 0)
-		return -fail("copyfile");
-#elif 0
-	if (bind("/root/bin", "/bin") < 0)
-		return -fail("bind /bin");
-	if (bind("/root/usr", "/usr") < 0)
-		return -fail("bind /usr");
-	if (mkdir("/gnu", 0700) < 0)
-		return -fail("bind /gnu/store");
-	if (bind("/root/gnu/store", "/gnu/store") < 0)
-		return -fail("bind /gnu/store");
-#else
-	if (bind("/root/tmp/waddle-demo/bin", "/bin") < 0)
-		return -fail("bind /bin");
-	if (bind("/root/tmp/waddle-demo/lib", "/lib") < 0)
-		return -fail("bind /lib");
-#endif
+	if (apply_bind_mounts(&conf) < 0)
+		return -1;
 
 	if (umount2("/root", MNT_DETACH) < 0)
 		return -fail("umount /root");

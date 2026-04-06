@@ -28,4 +28,8 @@ cp `patchelf --print-interpreter $bins | head -n1` $dir/lib
 
 find $dir -type f
 
-exec ./waddle --mount-proc -- /bin/sh
+exec ./waddle \
+	--mount-proc \
+	--bind-ro /bin $dir/bin \
+	--bind-ro /lib $dir/lib \
+	-- /bin/sh
