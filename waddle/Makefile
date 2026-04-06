@@ -4,7 +4,7 @@ CARGS = -Wall -Wextra -Os
 
 ARCH = x86_64
 
-waddle: waddle.c waddle-$(ARCH).s
-	$(CC) -ffreestanding -nostdlib $(CARGS) $^ -o $@
+waddle: waddle.c ../sys-$(ARCH).s ../sys.h
+	$(CC) -ffreestanding -nostdlib $(CARGS) waddle.c ../sys-$(ARCH).s -o $@
 
 .PHONY: demo
