@@ -172,6 +172,32 @@ static size_t strlen(const char *s) {
 	return e - s;
 }
 
+static void *memset(void *dst, int c, size_t n) {
+	char *d = dst, *e = d + n;
+	while (d != e)
+		*d++ = c;
+	return dst;
+}
+
+static int strcmp(const char *x, const char *y) {
+	while (*x && *y && *x != *y)
+		x++, y++;
+	return (int)*x - (int)*y;
+}
+
+
+struct config {
+	char **child_argv;
+	int child_argc;
+	int flags;
+};
+
+#define CONFIG_FLAG_MOUNT_PROC   (1 << 0)
+
+
+static int streq(const char *x, const char *y) {
+	return strcmp(x, y) == 0;
+}
 
 static int write_str(int fd, const char *s) {
 	return write(fd, s, strlen(s));
@@ -246,8 +272,37 @@ static int wait_all_descendants(void) {
 }
 
 
+static int parse_argc(int argc, char **argv, struct config *conf) {
+	char **end = argv + argc, *a;
+
+	memset(conf, 0, sizeof(conf));
+	++argv;
+	while (argv != end) {
+		a = *argv;
+		if (a[0] != '-' || streq(a, "--")) {
+			break;
+		}
+		if (streq(a, "--mount-proc")) {
+			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
+		} else {
+			return fail("argument");
+		}
+		++argv;
+	}
+	conf->child_argv = argv;
+	conf->child_argc = end - argv;
+	return 0;
+}
+
+
 int main(int argc, char **argv) {
+	struct config conf;
 	int ret, fd;
+
+	if (parse_argc(argc, argv, &conf) < 0)
+		return 1;
+	if (conf.child_argc < 1)
+		return -fail("expect executable path and arguments");
 
 	ret = unshare
 		( CLONE_FS
@@ -333,5 +388,5 @@ int main(int argc, char **argv) {
 	if (umount2("/root", MNT_DETACH) < 0)
 		return -fail("umount /root");
 
-	return execve("/bin/sh", NULL, NULL);
+	return execve(conf.child_argv[0], conf.child_argv, NULL);
 }

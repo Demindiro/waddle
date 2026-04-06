@@ -28,4 +28,4 @@ cp `patchelf --print-interpreter $bins | head -n1` $dir/lib
 
 find $dir -type f
 
-exec ./waddle
+exec ./waddle /bin/sh
