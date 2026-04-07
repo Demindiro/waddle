@@ -179,33 +179,33 @@ struct ifinfomsg {
 # define SYS_FSOPEN       430
 # define SYS_FSCONFIG     431
 # define SYS_FSMOUNT      432
-static inline size_t syscall0(size_t id) {
+static inline inline size_t syscall0(size_t id) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline size_t syscall1(size_t id, size_t a0) {
+static inline inline size_t syscall1(size_t id, size_t a0) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline size_t syscall2(size_t id, size_t a0, size_t a1) {
+static inline inline size_t syscall2(size_t id, size_t a0, size_t a1) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0), "S"(a1) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline size_t syscall3(size_t id, size_t a0, size_t a1, size_t a2) {
+static inline inline size_t syscall3(size_t id, size_t a0, size_t a1, size_t a2) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0), "S"(a1), "d"(a2) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline size_t syscall4(size_t id, size_t a0, size_t a1, size_t a2, size_t a3) {
+static inline inline size_t syscall4(size_t id, size_t a0, size_t a1, size_t a2, size_t a3) {
 	size_t ret;
 	register size_t r10 asm("r10") = a3;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0), "S"(a1), "d"(a2), "r"(r10) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t a3, size_t a4) {
+static inline inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t a3, size_t a4) {
 	size_t ret;
 	register size_t r10 asm("r10") = a3;
 	register size_t r8  asm("r8" ) = a4;
@@ -251,58 +251,58 @@ static inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t
 #define FSCONFIG_CMD_CREATE   6
 
 
-static ssize_t write(int fd, const char *data, size_t n) {
+static inline ssize_t write(int fd, const char *data, size_t n) {
 	return syscall3(SYS_WRITE, fd, (size_t)data, n);
 }
-static int open(const char *path, int flags, int perm) {
+static inline int open(const char *path, int flags, int perm) {
 	return syscall3(SYS_OPEN, (size_t)path, flags, perm);
 }
-static int close(int fd) {
+static inline int close(int fd) {
 	return syscall1(SYS_CLOSE, fd);
 }
-static int socket(int domain, int type, int protocol) {
+static inline int socket(int domain, int type, int protocol) {
 	return syscall3(SYS_SOCKET, domain, type, protocol);
 }
-static int bind(int fd, const struct sockaddr *addr, socklen_t addrlen) {
+static inline int bind(int fd, const struct sockaddr *addr, socklen_t addrlen) {
 	return syscall3(SYS_BIND, fd, (size_t)addr, addrlen);
 }
-static int sendmsg(int fd, const struct msghdr *msg, int flags) {
+static inline int sendmsg(int fd, const struct msghdr *msg, int flags) {
 	return syscall3(SYS_SENDMSG, fd, (size_t)msg, flags);
 }
-static int recvmsg(int fd, struct msghdr *msg, int flags) {
+static inline int recvmsg(int fd, struct msghdr *msg, int flags) {
 	return syscall3(SYS_RECVMSG, fd, (size_t)msg, flags);
 }
-static ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
+static inline ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 	return syscall4(SYS_SENDFILE, out_fd, in_fd, (size_t)offset, count);
 }
-static int fork(void) {
+static inline int fork(void) {
 	return syscall0(SYS_FORK);
 }
-static void exit(int status) {
+static inline void exit(int status) {
 	syscall1(SYS_EXIT, status);
 }
-static int chroot(const char *path) {
+static inline int chroot(const char *path) {
 	return syscall1(SYS_CHROOT, (size_t)path);
 }
-static int clone(typeof(int (void*)) fn, void *stack, int flags, void *arg) {
+static inline int clone(typeof(int (void*)) fn, void *stack, int flags, void *arg) {
 	return syscall4(SYS_CLONE, (size_t)fn, (size_t)stack, flags, (size_t)arg);
 }
-static int execve(const char *path, char *const *argv, char *const *envp) {
+static inline int execve(const char *path, char *const *argv, char *const *envp) {
 	return syscall3(SYS_EXECVE, (size_t)path, (size_t)argv, (size_t)envp);
 }
-static int wait4(int pid, int *wstatus, int options, struct rusage *rusage) {
+static inline int wait4(int pid, int *wstatus, int options, struct rusage *rusage) {
 	return syscall4(SYS_WAIT4, pid, (size_t)wstatus, options, (size_t)rusage);
 }
-static int chdir(const char *path) {
+static inline int chdir(const char *path) {
 	return syscall1(SYS_CHDIR, (size_t)path);
 }
-static int mkdir(const char *path, int mode) {
+static inline int mkdir(const char *path, int mode) {
 	return syscall2(SYS_MKDIR, (size_t)path, mode);
 }
-static int pivot_root(const char *new_root, const char *put_old) {
+static inline int pivot_root(const char *new_root, const char *put_old) {
 	return syscall2(SYS_PIVOT_ROOT, (size_t)new_root, (size_t)put_old);
 }
-static int mount
+static inline int mount
 	( const char *source
 	, const char *target
 	, const char *filesystemtype
@@ -318,26 +318,26 @@ static int mount
 		, (size_t)data
 		);
 }
-static int umount2(const char *target, int flags) {
+static inline int umount2(const char *target, int flags) {
 	return syscall2(SYS_UMOUNT2, (size_t)target, flags);
 }
-static int unshare(int flags) {
+static inline int unshare(int flags) {
 	return syscall1(SYS_UNSHARE, flags);
 }
-static int fsopen(const char *fsname, unsigned int flags) {
+static inline int fsopen(const char *fsname, unsigned int flags) {
 	return syscall2(SYS_FSOPEN, (size_t)fsname, flags);
 }
-static int fsconfig(int fd, unsigned int cmd, const char *key, const void *value, int aux) {
+static inline int fsconfig(int fd, unsigned int cmd, const char *key, const void *value, int aux) {
 	return syscall5(SYS_FSCONFIG, fd, cmd, (size_t)key, (size_t)value, aux);
 }
-static int fsmount(int fsfd, unsigned int flags, unsigned int attr_flags) {
+static inline int fsmount(int fsfd, unsigned int flags, unsigned int attr_flags) {
 	return syscall3(SYS_FSMOUNT, fsfd, flags, attr_flags);
 }
-static ssize_t getrandom(void *buf, size_t size, int flags) {
+static inline ssize_t getrandom(void *buf, size_t size, int flags) {
 	return syscall3(SYS_GETRANDOM, (size_t)buf, size, flags);
 }
 
-static size_t strlen(const char *s) {
+static inline size_t strlen(const char *s) {
 	const char *e = s;
 
 	while (*e)
@@ -345,7 +345,7 @@ static size_t strlen(const char *s) {
 	return e - s;
 }
 
-static void *memcpy(void *dst, const void *src, size_t n) {
+static inline void *memcpy(void *dst, const void *src, size_t n) {
 	char *d = dst, *e = d + n;
 	const char *s = src;
 
@@ -354,23 +354,23 @@ static void *memcpy(void *dst, const void *src, size_t n) {
 	return dst;
 }
 
-static void *memset(void *dst, int c, size_t n) {
+static inline void *memset(void *dst, int c, size_t n) {
 	char *d = dst, *e = d + n;
 	while (d != e)
 		*d++ = c;
 	return dst;
 }
 
-static int strcmp(const char *x, const char *y) {
+static inline int strcmp(const char *x, const char *y) {
 	while (*x && *y && *x == *y)
 		x++, y++;
 	return (int)*x - (int)*y;
 }
 
-static void *strcpy(char *dst, const char *src) {
+static inline void *strcpy(char *dst, const char *src) {
 	return memcpy(dst, src, strlen(src) + 1);
 }
 
-static void *strcat(char *dst, const char *src) {
+static inline void *strcat(char *dst, const char *src) {
 	return strcpy(dst + strlen(dst), src);
 }

@@ -2,11 +2,11 @@
 
 #include "sys.h"
 
-static int streq(const char *x, const char *y) {
+static inline int streq(const char *x, const char *y) {
 	return strcmp(x, y) == 0;
 }
 
-static int write_str(int fd, const char *s) {
+static inline int write_str(int fd, const char *s) {
 	return write(fd, s, strlen(s));
 }
 
