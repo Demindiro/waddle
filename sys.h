@@ -16,6 +16,7 @@ typedef unsigned int       u32;
 typedef unsigned long long u64;
 typedef u32 socklen_t;
 typedef u16 sa_family_t;
+typedef int pid_t;
 
 struct iovec {
 	void     *iov_base;
@@ -114,24 +115,34 @@ struct ifinfomsg {
 #define NLM_F_BULK           0x200
 #define NLM_F_CAPPED         0x100
 
-#define IFLA_ADDRESS     1
-#define IFLA_BROADCAST   2
-#define IFLA_IFNAME      3
-#define IFLA_MTU         4
-#define IFLA_LINK        5
-#define IFLA_QDISC       6
-#define IFLA_STATS       7
-#define IFLA_COST        8
-#define IFLA_PRIORITY    9
-#define IFLA_MASTER     10
-#define IFLA_WIRELESS   11
-#define IFLA_PROTINFO   12
-#define IFLA_TXQLEN     13
-#define IFLA_MAP        14
-#define IFLA_WEIGHT     15
-#define IFLA_OPERSTATE  16
-#define IFLA_LINKMODE   17
-#define IFLA_LINKINFO   18
+#define IFLA_ADDRESS          1
+#define IFLA_BROADCAST        2
+#define IFLA_IFNAME           3
+#define IFLA_MTU              4
+#define IFLA_LINK             5
+#define IFLA_QDISC            6
+#define IFLA_STATS            7
+#define IFLA_COST             8
+#define IFLA_PRIORITY         9
+#define IFLA_MASTER          10
+#define IFLA_WIRELESS        11
+#define IFLA_PROTINFO        12
+#define IFLA_TXQLEN          13
+#define IFLA_MAP             14
+#define IFLA_WEIGHT          15
+#define IFLA_OPERSTATE       16
+#define IFLA_LINKMODE        17
+#define IFLA_LINKINFO        18
+#define IFLA_NET_NS_PID      19
+#define IFLA_IFALIAS         20
+#define IFLA_NUM_VF          21
+#define IFLA_VFINFO_LIST     22
+#define IFLA_STATS64         23
+#define IFLA_VF_PORTS        24
+#define IFLA_PORT_SELF       25
+#define IFLA_AF_SPEC         26
+#define IFLA_GROUP           27
+#define IFLA_NET_NS_FD       28
 
 #define IFLA_INFO_KIND        1
 #define IFLA_INFO_DATA        2
@@ -157,7 +168,9 @@ struct ifinfomsg {
 # define SYS_WAIT4         61
 # define SYS_CHDIR         80
 # define SYS_MKDIR         83
+# define SYS_GETPPID      110
 # define SYS_PIVOT_ROOT   155
+# define SYS_PRCTL        157
 # define SYS_CHROOT       161
 # define SYS_MOUNT        165
 # define SYS_UMOUNT2      166

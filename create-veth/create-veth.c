@@ -75,12 +75,22 @@ static void veth_peer_name(struct nlmsghdr *msg, const char *name) {
 	nla_end(msg, x);
 }
 
-static void veth_peer(struct nlmsghdr *msg, const char *peer_name) {
+static void veth_peer_netns_fd(struct nlmsghdr *msg, pid_t fd) {
+	size_t x;
+
+	x = nla_start(msg, IFLA_NET_NS_FD);
+	nlmsg_append(msg, &fd, sizeof fd);
+	nla_end(msg, x);
+}
+
+static void veth_peer(struct nlmsghdr *msg, const char *peer_name, int netns_fd) {
 	// TODO figure out full format, strace just puts out plain bytes
 	// samples:
 	// `peer name abcdefghi` -> "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x03\x00\x61\x62\x63\x64\x65\x66\x67\x68\x69\x00\x00\x00"
 	// `peer name abcd`      -> "\x20\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x09\x00\x03\x00\x61\x62\x63\x64\x00\x00\x00\x00"
 	// `peer name abc`       -> "\x1c\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x03\x00\x61\x62\x63\x00"
+	// `peer name abc netns waddle`                         -> "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x1c\x00\x04\x00\x00\x00\x08\x00\x03\x00\x61\x62\x63\x00"
+	// `peer name abc netns waddle 4</dev/null 5</dev/null` -> "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x1c\x00\x06\x00\x00\x00\x08\x00\x03\x00\x61\x62\x63\x00"
 
 	char zeros[16];
 	size_t x, y;
@@ -90,21 +100,22 @@ static void veth_peer(struct nlmsghdr *msg, const char *peer_name) {
 	memset(zeros, 0, sizeof zeros);
 	nlmsg_append(msg, zeros, sizeof zeros);
 	veth_peer_name(msg, peer_name);
+	veth_peer_netns_fd(msg, netns_fd);
 	nla_end(msg, y);
 	nla_end(msg, x);
 }
 
-static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *peer) {
+static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *peer, int netns_fd) {
 	size_t x;
 
 	x = nla_start(msg, IFLA_LINKINFO);
 	ifla_info_kind(msg, kind);
-	veth_peer(msg, peer);
+	veth_peer(msg, peer, netns_fd);
 	nla_end(msg, x);
 }
 
 int main(int argc, char **argv) {
-	int fd;
+	int fd, netns_fd;
 	ssize_t ret;
 	struct sockaddr_nl addr;
 	struct msghdr msg;
@@ -115,6 +126,13 @@ int main(int argc, char **argv) {
 		struct nlattr     nla[32];
 	} nlmsg;
 	char ifnames[32];
+
+	netns_fd = open("/proc/self/ns/net", O_RDONLY, 0);
+	if (netns_fd < 0)
+		die("open /proc/self/ns/net");
+
+	if (unshare(CLONE_NEWNET) < 0)
+		die("unshare CLONE_NEWNET");
 
 	fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
 	if (fd < 0)
@@ -156,7 +174,7 @@ int main(int argc, char **argv) {
 		nlmsg.hdr.nlmsg_len += sizeof(nlmsg.hdr) + sizeof(nlmsg.ifi);
 
 		ifla_ifname(&nlmsg.hdr, ifnames + 0);
-		veth_linkinfo(&nlmsg.hdr, "veth", ifnames + 16);
+		veth_linkinfo(&nlmsg.hdr, "veth", ifnames + 16, netns_fd);
 
 		iov.iov_base = &nlmsg;
 		iov.iov_len  = nlmsg.hdr.nlmsg_len;
@@ -170,6 +188,9 @@ int main(int argc, char **argv) {
 
 		ret = recvmsg(fd, &msg, 0);
 	}
+
+	char *arg[] = { "sleep", "100", NULL };
+	execve("/run/current-system/profile/bin/sleep", arg, NULL);
 
 	return 0;
 }
