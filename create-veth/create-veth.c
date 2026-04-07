@@ -17,22 +17,20 @@ static void usage(const char *procname) {
 	exit(2);
 }
 
-static void generate_name(char out[32]) {
+static void generate_name(char out[16]) {
 	size_t n;
 	ssize_t ret;
 
-	n = 0;
-	while (n < 32) {
-		ret = getrandom(out + n, 32 - n, 0);
-		if (ret < 0)
-			die("getrandom() failed");
-		n += ret;
-	}
+	// "If the urandom source has been initialized, reads of up to 256 bytes
+	// will always return as many bytes as requested and will not be interrupted
+	// by signals."
+	n = 16;
+	if (getrandom(out, n, 0) < 0)
+		die("getrandom failed");
+	out[--n] = 0;
 	while (n-- > 0)
 		out[n] = RANDOM_CHARS[out[n] & 63];
 	memcpy(out +  0, IFNAME_PREFIX, sizeof IFNAME_PREFIX - 1);
-	memcpy(out + 16, IFNAME_PREFIX, sizeof IFNAME_PREFIX - 1);
-	out[15] = out[31] = 0;
 }
 
 static void nlmsg_append(struct nlmsghdr *msg, const void *data, size_t n) {
@@ -133,7 +131,7 @@ int main(int argc, char **argv, char **environ) {
 		struct ifinfomsg  ifi;
 		struct nlattr     nla[32];
 	} nlmsg;
-	char ifnames[32];
+	char ifname[32];
 
 	if (argc < 3 || !streq(argv[1], "--"))
 		usage(argv[0]);
@@ -160,7 +158,7 @@ int main(int argc, char **argv, char **environ) {
 	if (bind(fd, (const struct sockaddr *)&addr, sizeof addr) < 0)
 		return -fail("bind AF_NETLINK");
 
-	generate_name(ifnames);
+	generate_name(ifname);
 
 	{
 		msg.msg_name = &addr;
@@ -186,8 +184,8 @@ int main(int argc, char **argv, char **environ) {
 
 		nlmsg.hdr.nlmsg_len += sizeof(nlmsg.hdr) + sizeof(nlmsg.ifi);
 
-		ifla_ifname(&nlmsg.hdr, ifnames + 0);
-		veth_linkinfo(&nlmsg.hdr, "veth", ifnames + 16, netns_fd);
+		ifla_ifname(&nlmsg.hdr, "waddle");
+		veth_linkinfo(&nlmsg.hdr, "veth", ifname, netns_fd);
 
 		iov.iov_base = &nlmsg;
 		iov.iov_len  = nlmsg.hdr.nlmsg_len;
