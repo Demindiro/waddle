@@ -1,12 +1,20 @@
 #include "../sys.h"
 #include "../util.h"
 
+#define PROCNAME       "create-veth"
 #define IFNAME_PREFIX  "waddle-"
 #define RANDOM_CHARS   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-"
 
 static void die(const char *msg) {
 	fail(msg);
 	exit(1);
+}
+
+static void usage(const char *procname) {
+	write_str(2, "usage: ");
+	write_str(2, procname ? procname : PROCNAME);
+	write_str(2, " -- <exe> [args...]\n");
+	exit(2);
 }
 
 static void generate_name(char out[32]) {
@@ -114,7 +122,7 @@ static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *pe
 	nla_end(msg, x);
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv, char **environ) {
 	int fd, netns_fd;
 	ssize_t ret;
 	struct sockaddr_nl addr;
@@ -126,6 +134,11 @@ int main(int argc, char **argv) {
 		struct nlattr     nla[32];
 	} nlmsg;
 	char ifnames[32];
+
+	if (argc < 3 || !streq(argv[1], "--"))
+		usage(argv[0]);
+
+	argc -= 2, argv += 2;
 
 	netns_fd = open("/proc/self/ns/net", O_RDONLY, 0);
 	if (netns_fd < 0)
@@ -189,8 +202,6 @@ int main(int argc, char **argv) {
 		ret = recvmsg(fd, &msg, 0);
 	}
 
-	char *arg[] = { "sleep", "100", NULL };
-	execve("/run/current-system/profile/bin/sleep", arg, NULL);
-
-	return 0;
+	execve(argv[0], argv, environ);
+	die("execve");
 }
