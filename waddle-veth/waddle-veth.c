@@ -171,11 +171,7 @@ int main(int argc, char **argv, char **environ) {
 		nlmsg.hdr.nlmsg_seq = 1337;
 		nlmsg.hdr.nlmsg_pid = 0;
 
-		nlmsg.ifi.ifi_family = AF_UNSPEC;
-		nlmsg.ifi.ifi_type = 0;
-		nlmsg.ifi.ifi_index = 0;
-		nlmsg.ifi.ifi_flags = 0;
-		nlmsg.ifi.ifi_change = 0;
+		memset(&nlmsg.ifi, 0, sizeof nlmsg.ifi);
 
 		nlmsg.hdr.nlmsg_len += sizeof(nlmsg.hdr) + sizeof(nlmsg.ifi);
 
