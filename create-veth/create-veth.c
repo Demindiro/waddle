@@ -128,40 +128,6 @@ int main(int argc, char **argv) {
 	if (bind(fd, (const struct sockaddr *)&addr, sizeof addr) < 0)
 		return -fail("bind AF_NETLINK");
 
-	/* sample from `ip l add ...`
-
-	sendmsg(3, {
-		msg_name={sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000},
-		msg_namelen=12,
-		msg_iov=[{
-			iov_base=[{
-				nlmsg_len=56,
-				nlmsg_type=RTM_NEWLINK,
-				nlmsg_flags=NLM_F_REQUEST|NLM_F_ACK|NLM_F_EXCL|NLM_F_CREATE,
-				nlmsg_seq=1775564211,
-				nlmsg_pid=0
-			}, {
-				ifi_family=AF_UNSPEC,
-				ifi_type=ARPHRD_NETROM,
-				ifi_index=0,
-				ifi_flags=0,
-				ifi_change=0
-			}, [
-				[{nla_len=9, nla_type=IFLA_IFNAME}, "test"],
-				[{nla_len=12, nla_type=IFLA_LINKINFO},
-					[{nla_len=8, nla_type=IFLA_INFO_KIND}, "veth"...]
-				]
-			]],
-			iov_len=56
-		}],
-		msg_iovlen=1,
-		msg_controllen=0,
-		msg_flags=0
-	}, 0) = 56
-	 */
-	// sendmsg(3, {msg_name={sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}, msg_namelen=12, msg_iov=[{iov_base=[{nlmsg_len=92, nlmsg_type=RTM_NEWLINK, nlmsg_flags=NLM_F_REQUEST|NLM_F_ACK|NLM_F_EXCL|NLM_F_CREATE, nlmsg_seq=1775569382, nlmsg_pid=0}, {ifi_family=AF_UNSPEC, ifi_type=ARPHRD_NETROM, ifi_index=0, ifi_flags=0, ifi_change=0}, [[{nla_len=16, nla_type=IFLA_IFNAME}, "waddle-test"], [{nla_len=44, nla_type=IFLA_LINKINFO}, [[{nla_len=8, nla_type=IFLA_INFO_KIND}, "veth"...], [{nla_len=32, nla_type=IFLA_INFO_DATA}, "\x1c\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x03\x00\x77\x61\x6b\x00"]]]]], iov_len=92}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 92
-	// sendmsg(3, {msg_name={sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}, msg_namelen=12, msg_iov=[{iov_base=[{nlmsg_len=100, nlmsg_type=RTM_NEWLINK, nlmsg_flags=NLM_F_REQUEST|NLM_F_ACK|NLM_F_EXCL|NLM_F_CREATE, nlmsg_seq=1775569449, nlmsg_pid=0}, {ifi_family=AF_UNSPEC, ifi_type=ARPHRD_NETROM, ifi_index=0, ifi_flags=0, ifi_change=0}, [[{nla_len=16, nla_type=IFLA_IFNAME}, "waddle-test"], [{nla_len=52, nla_type=IFLA_LINKINFO}, [[{nla_len=8, nla_type=IFLA_INFO_KIND}, "veth"...], [{nla_len=40, nla_type=IFLA_INFO_DATA}, "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x03\x00\x61\x62\x63\x64\x65\x66\x67\x68"...]]]]], iov_len=100}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 100
-
 	generate_name(ifnames);
 
 	{
