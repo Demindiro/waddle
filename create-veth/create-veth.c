@@ -41,20 +41,38 @@ static void ifla_info_kind(struct nlmsghdr *msg, const char *kind) {
 	nla_end(msg, x);
 }
 
-static void ifla_info_data(struct nlmsghdr *msg, const char *data, size_t n) {
-	size_t x;
+static void veth_peer_name(struct nlmsghdr *msg, const char *peer_name) {
+	// TODO figure out full format, strace just puts out plain bytes
+	// samples:
+	// `peer name abcdefghi` -> "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x03\x00\x61\x62\x63\x64\x65\x66\x67\x68\x69\x00\x00\x00"
+	// `peer name abcd`      -> "\x20\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x09\x00\x03\x00\x61\x62\x63\x64\x00\x00\x00\x00"
+	// `peer name abc`       -> "\x1c\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x03\x00\x61\x62\x63\x00"
 
-	x = nla_start(msg, IFLA_INFO_DATA);
-	nlmsg_append(msg, data, n);
-	nla_end(msg, x);
+	struct {
+		struct nlattr  hdr;
+		u8             zeros[16];
+		struct nlattr  peer_name_hdr;
+	} x;
+	size_t namelen = strlen(peer_name) + 1;
+	size_t offset;
+
+	offset = nla_start(msg, IFLA_INFO_DATA);
+	x.hdr.nla_len  = sizeof x + namelen;
+	x.hdr.nla_type = 1; // TODO magic constant
+	memset(&x.zeros, 0, sizeof x.zeros);
+	x.peer_name_hdr.nla_len  = sizeof x.peer_name_hdr + namelen;
+	x.peer_name_hdr.nla_type = 3; // TODO magic constant
+	nlmsg_append(msg, &x, sizeof x);
+	nlmsg_append(msg, peer_name, namelen);
+	nla_end(msg, offset);
 }
 
-static void ifla_linkinfo(struct nlmsghdr *msg, const char *kind) {//, const void *data, size_t data_n) {
+static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *peer) {
 	size_t x;
 
 	x = nla_start(msg, IFLA_LINKINFO);
 	ifla_info_kind(msg, kind);
-	//ifla_info_data(msg, data, data_n);
+	veth_peer_name(msg, peer);
 	nla_end(msg, x);
 }
 
@@ -114,6 +132,8 @@ int main(int argc, char **argv) {
 		msg_flags=0
 	}, 0) = 56
 	 */
+	// sendmsg(3, {msg_name={sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}, msg_namelen=12, msg_iov=[{iov_base=[{nlmsg_len=92, nlmsg_type=RTM_NEWLINK, nlmsg_flags=NLM_F_REQUEST|NLM_F_ACK|NLM_F_EXCL|NLM_F_CREATE, nlmsg_seq=1775569382, nlmsg_pid=0}, {ifi_family=AF_UNSPEC, ifi_type=ARPHRD_NETROM, ifi_index=0, ifi_flags=0, ifi_change=0}, [[{nla_len=16, nla_type=IFLA_IFNAME}, "waddle-test"], [{nla_len=44, nla_type=IFLA_LINKINFO}, [[{nla_len=8, nla_type=IFLA_INFO_KIND}, "veth"...], [{nla_len=32, nla_type=IFLA_INFO_DATA}, "\x1c\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x03\x00\x77\x61\x6b\x00"]]]]], iov_len=92}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 92
+	// sendmsg(3, {msg_name={sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}, msg_namelen=12, msg_iov=[{iov_base=[{nlmsg_len=100, nlmsg_type=RTM_NEWLINK, nlmsg_flags=NLM_F_REQUEST|NLM_F_ACK|NLM_F_EXCL|NLM_F_CREATE, nlmsg_seq=1775569449, nlmsg_pid=0}, {ifi_family=AF_UNSPEC, ifi_type=ARPHRD_NETROM, ifi_index=0, ifi_flags=0, ifi_change=0}, [[{nla_len=16, nla_type=IFLA_IFNAME}, "waddle-test"], [{nla_len=52, nla_type=IFLA_LINKINFO}, [[{nla_len=8, nla_type=IFLA_INFO_KIND}, "veth"...], [{nla_len=40, nla_type=IFLA_INFO_DATA}, "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x03\x00\x61\x62\x63\x64\x65\x66\x67\x68"...]]]]], iov_len=100}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 100
 
 	{
 		msg.msg_name = &addr;
@@ -140,7 +160,7 @@ int main(int argc, char **argv) {
 		nlmsg.hdr.nlmsg_len += sizeof(nlmsg.hdr) + sizeof(nlmsg.ifi);
 
 		ifla_ifname(&nlmsg.hdr, "waddle-veth");
-		ifla_linkinfo(&nlmsg.hdr, "veth");
+		veth_linkinfo(&nlmsg.hdr, "veth", "waddle-vethpeer"); // NOTE: ifname max length is 15 (excluding null-terminator)
 
 		iov.iov_base = &nlmsg;
 		iov.iov_len  = nlmsg.hdr.nlmsg_len;
