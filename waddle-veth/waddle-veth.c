@@ -51,37 +51,22 @@ static void nla_end(struct nlmsghdr *msg, size_t offset) {
 	((struct nlattr *)((char *)msg + offset))->nla_len = msg->nlmsg_len - offset;
 	nlmsg_pad4(msg);
 }
+static void nla_append_one(struct nlmsghdr *msg, u16 type, const void *data, size_t n) {
+	size_t x;
+
+	x = nla_start(msg, type);
+	nlmsg_append(msg, data, n);
+	nla_end(msg, x);
+}
 
 static void ifla_ifname(struct nlmsghdr *msg, const char *name) {
-	size_t x;
-
-	x = nla_start(msg, IFLA_IFNAME);
-	nlmsg_append(msg, name, strlen(name) + 1);
-	nla_end(msg, x);
+	nla_append_one(msg, IFLA_IFNAME, name, strlen(name) + 1);
 }
-
 static void ifla_info_kind(struct nlmsghdr *msg, const char *kind) {
-	size_t x;
-
-	x = nla_start(msg, IFLA_INFO_KIND);
-	nlmsg_append(msg, kind, strlen(kind));
-	nla_end(msg, x);
+	nla_append_one(msg, IFLA_INFO_KIND, kind, strlen(kind));
 }
-
-static void veth_peer_name(struct nlmsghdr *msg, const char *name) {
-	size_t x;
-
-	x = nla_start(msg, IFLA_IFNAME);
-	nlmsg_append(msg, name, strlen(name) + 1);
-	nla_end(msg, x);
-}
-
-static void veth_peer_netns_fd(struct nlmsghdr *msg, pid_t fd) {
-	size_t x;
-
-	x = nla_start(msg, IFLA_NET_NS_FD);
-	nlmsg_append(msg, &fd, sizeof fd);
-	nla_end(msg, x);
+static void ifla_net_ns_fd(struct nlmsghdr *msg, pid_t fd) {
+	nla_append_one(msg, IFLA_NET_NS_FD, &fd, sizeof fd);
 }
 
 static void veth_peer(struct nlmsghdr *msg, const char *peer_name, int netns_fd) {
@@ -100,8 +85,8 @@ static void veth_peer(struct nlmsghdr *msg, const char *peer_name, int netns_fd)
 	y = nla_start(msg, 1); // TODO magic constant
 	memset(zeros, 0, sizeof zeros);
 	nlmsg_append(msg, zeros, sizeof zeros);
-	veth_peer_name(msg, peer_name);
-	veth_peer_netns_fd(msg, netns_fd);
+	ifla_ifname(msg, peer_name);
+	ifla_net_ns_fd(msg, netns_fd);
 	nla_end(msg, y);
 	nla_end(msg, x);
 }
