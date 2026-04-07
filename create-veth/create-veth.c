@@ -87,7 +87,7 @@ static void veth_peer_name(struct nlmsghdr *msg, const char *peer_name) {
 	x.hdr.nla_type = 1; // TODO magic constant
 	memset(&x.zeros, 0, sizeof x.zeros);
 	x.peer_name_hdr.nla_len  = sizeof x.peer_name_hdr + namelen;
-	x.peer_name_hdr.nla_type = 3; // TODO magic constant
+	x.peer_name_hdr.nla_type = IFLA_IFNAME;
 	nlmsg_append(msg, &x, sizeof x);
 	nlmsg_append(msg, peer_name, namelen);
 	nla_end(msg, offset);
