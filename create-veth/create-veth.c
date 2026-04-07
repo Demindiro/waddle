@@ -67,30 +67,31 @@ static void ifla_info_kind(struct nlmsghdr *msg, const char *kind) {
 	nla_end(msg, x);
 }
 
-static void veth_peer_name(struct nlmsghdr *msg, const char *peer_name) {
+static void veth_peer_name(struct nlmsghdr *msg, const char *name) {
+	size_t x;
+
+	x = nla_start(msg, IFLA_IFNAME);
+	nlmsg_append(msg, name, strlen(name) + 1);
+	nla_end(msg, x);
+}
+
+static void veth_peer(struct nlmsghdr *msg, const char *peer_name) {
 	// TODO figure out full format, strace just puts out plain bytes
 	// samples:
 	// `peer name abcdefghi` -> "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x03\x00\x61\x62\x63\x64\x65\x66\x67\x68\x69\x00\x00\x00"
 	// `peer name abcd`      -> "\x20\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x09\x00\x03\x00\x61\x62\x63\x64\x00\x00\x00\x00"
 	// `peer name abc`       -> "\x1c\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x03\x00\x61\x62\x63\x00"
 
-	struct {
-		struct nlattr  hdr;
-		u8             zeros[16];
-		struct nlattr  peer_name_hdr;
-	} x;
-	size_t namelen = strlen(peer_name) + 1;
-	size_t offset;
+	char zeros[16];
+	size_t x, y;
 
-	offset = nla_start(msg, IFLA_INFO_DATA);
-	x.hdr.nla_len  = sizeof x + namelen;
-	x.hdr.nla_type = 1; // TODO magic constant
-	memset(&x.zeros, 0, sizeof x.zeros);
-	x.peer_name_hdr.nla_len  = sizeof x.peer_name_hdr + namelen;
-	x.peer_name_hdr.nla_type = IFLA_IFNAME;
-	nlmsg_append(msg, &x, sizeof x);
-	nlmsg_append(msg, peer_name, namelen);
-	nla_end(msg, offset);
+	x = nla_start(msg, IFLA_INFO_DATA);
+	y = nla_start(msg, 1); // TODO magic constant
+	memset(zeros, 0, sizeof zeros);
+	nlmsg_append(msg, zeros, sizeof zeros);
+	veth_peer_name(msg, peer_name);
+	nla_end(msg, y);
+	nla_end(msg, x);
 }
 
 static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *peer) {
@@ -98,7 +99,7 @@ static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *pe
 
 	x = nla_start(msg, IFLA_LINKINFO);
 	ifla_info_kind(msg, kind);
-	veth_peer_name(msg, peer);
+	veth_peer(msg, peer);
 	nla_end(msg, x);
 }
 
