@@ -1,6 +1,32 @@
 #include "../sys.h"
 #include "../util.h"
 
+#define IFNAME_PREFIX  "waddle-"
+#define RANDOM_CHARS   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-"
+
+static void die(const char *msg) {
+	fail(msg);
+	exit(1);
+}
+
+static void generate_name(char out[32]) {
+	size_t n;
+	ssize_t ret;
+
+	n = 0;
+	while (n < 32) {
+		ret = getrandom(out + n, 32 - n, 0);
+		if (ret < 0)
+			die("getrandom() failed");
+		n += ret;
+	}
+	while (n-- > 0)
+		out[n] = RANDOM_CHARS[out[n] & 63];
+	memcpy(out +  0, IFNAME_PREFIX, sizeof IFNAME_PREFIX - 1);
+	memcpy(out + 16, IFNAME_PREFIX, sizeof IFNAME_PREFIX - 1);
+	out[15] = out[31] = 0;
+}
+
 static void nlmsg_append(struct nlmsghdr *msg, const void *data, size_t n) {
 	memcpy((char*)msg + msg->nlmsg_len, data, n);
 	msg->nlmsg_len += n;
@@ -87,6 +113,7 @@ int main(int argc, char **argv) {
 		struct ifinfomsg  ifi;
 		struct nlattr     nla[32];
 	} nlmsg;
+	char ifnames[32];
 
 	fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
 	if (fd < 0)
@@ -135,6 +162,8 @@ int main(int argc, char **argv) {
 	// sendmsg(3, {msg_name={sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}, msg_namelen=12, msg_iov=[{iov_base=[{nlmsg_len=92, nlmsg_type=RTM_NEWLINK, nlmsg_flags=NLM_F_REQUEST|NLM_F_ACK|NLM_F_EXCL|NLM_F_CREATE, nlmsg_seq=1775569382, nlmsg_pid=0}, {ifi_family=AF_UNSPEC, ifi_type=ARPHRD_NETROM, ifi_index=0, ifi_flags=0, ifi_change=0}, [[{nla_len=16, nla_type=IFLA_IFNAME}, "waddle-test"], [{nla_len=44, nla_type=IFLA_LINKINFO}, [[{nla_len=8, nla_type=IFLA_INFO_KIND}, "veth"...], [{nla_len=32, nla_type=IFLA_INFO_DATA}, "\x1c\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x08\x00\x03\x00\x77\x61\x6b\x00"]]]]], iov_len=92}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 92
 	// sendmsg(3, {msg_name={sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}, msg_namelen=12, msg_iov=[{iov_base=[{nlmsg_len=100, nlmsg_type=RTM_NEWLINK, nlmsg_flags=NLM_F_REQUEST|NLM_F_ACK|NLM_F_EXCL|NLM_F_CREATE, nlmsg_seq=1775569449, nlmsg_pid=0}, {ifi_family=AF_UNSPEC, ifi_type=ARPHRD_NETROM, ifi_index=0, ifi_flags=0, ifi_change=0}, [[{nla_len=16, nla_type=IFLA_IFNAME}, "waddle-test"], [{nla_len=52, nla_type=IFLA_LINKINFO}, [[{nla_len=8, nla_type=IFLA_INFO_KIND}, "veth"...], [{nla_len=40, nla_type=IFLA_INFO_DATA}, "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x03\x00\x61\x62\x63\x64\x65\x66\x67\x68"...]]]]], iov_len=100}], msg_iovlen=1, msg_controllen=0, msg_flags=0}, 0) = 100
 
+	generate_name(ifnames);
+
 	{
 		msg.msg_name = &addr;
 		msg.msg_namelen = sizeof addr;
@@ -159,8 +188,8 @@ int main(int argc, char **argv) {
 
 		nlmsg.hdr.nlmsg_len += sizeof(nlmsg.hdr) + sizeof(nlmsg.ifi);
 
-		ifla_ifname(&nlmsg.hdr, "waddle-veth");
-		veth_linkinfo(&nlmsg.hdr, "veth", "waddle-vethpeer"); // NOTE: ifname max length is 15 (excluding null-terminator)
+		ifla_ifname(&nlmsg.hdr, ifnames + 0);
+		veth_linkinfo(&nlmsg.hdr, "veth", ifnames + 16);
 
 		iov.iov_base = &nlmsg;
 		iov.iov_len  = nlmsg.hdr.nlmsg_len;

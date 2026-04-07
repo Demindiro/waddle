@@ -139,6 +139,8 @@ struct ifinfomsg {
 #define IFLA_INFO_SLAVE_KIND  4
 #define IFLA_INFO_SLAVE_DATA  5
 
+#define IFNAMSIZ             15
+
 #ifdef __x86_64__
 # define SYS_WRITE          1
 # define SYS_OPEN           2
@@ -151,6 +153,7 @@ struct ifinfomsg {
 # define SYS_CLONE         56
 # define SYS_FORK          57
 # define SYS_EXECVE        59
+# define SYS_EXIT          60
 # define SYS_WAIT4         61
 # define SYS_CHDIR         80
 # define SYS_MKDIR         83
@@ -159,6 +162,7 @@ struct ifinfomsg {
 # define SYS_MOUNT        165
 # define SYS_UMOUNT2      166
 # define SYS_UNSHARE      272
+# define SYS_GETRANDOM    318
 # define SYS_FSOPEN       430
 # define SYS_FSCONFIG     431
 # define SYS_FSMOUNT      432
@@ -261,6 +265,9 @@ static ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 static int fork(void) {
 	return syscall0(SYS_FORK);
 }
+static void exit(int status) {
+	syscall1(SYS_EXIT, status);
+}
 static int chroot(const char *path) {
 	return syscall1(SYS_CHROOT, (size_t)path);
 }
@@ -313,7 +320,9 @@ static int fsconfig(int fd, unsigned int cmd, const char *key, const void *value
 static int fsmount(int fsfd, unsigned int flags, unsigned int attr_flags) {
 	return syscall3(SYS_FSMOUNT, fsfd, flags, attr_flags);
 }
-
+static ssize_t getrandom(void *buf, size_t size, int flags) {
+	return syscall3(SYS_GETRANDOM, (size_t)buf, size, flags);
+}
 
 static size_t strlen(const char *s) {
 	const char *e = s;
