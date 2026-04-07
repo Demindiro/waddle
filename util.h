@@ -39,10 +39,10 @@ static ssize_t copyfile(const char *out_path, const char *in_path) {
 	return ret;
 }
 
-static int fail(const char *s) {
-	write_str(2, s);
+static void die(const char *msg) {
+	write_str(2, msg);
 	write_str(2, " failed\n");
-	return -1;
+	exit(1);
 }
 
 static void printdec(int x) {

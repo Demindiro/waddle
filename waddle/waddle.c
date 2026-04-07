@@ -45,12 +45,12 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
 		} else if (streq(a, "--bind-ro")) {
 			if (end - argv < 2)
-				return fail("--bind-ro <target> <source>");
+				die("--bind-ro <target> <source>");
 			conf->bind_mounts[conf->num_bind_mounts].target = *argv++;
 			conf->bind_mounts[conf->num_bind_mounts].source = *argv++;
 			++conf->num_bind_mounts;
 		} else {
-			return fail("argument");
+			die("argument");
 		}
 	}
 	conf->child_argv = argv;
@@ -66,7 +66,7 @@ static int apply_bind_mounts(struct config *conf) {
 		strcpy(buf, "/root/");
 		strcat(buf, x->source);
 		if (mount_bind(buf, x->target) < 0)
-			return -fail("mount_bind");
+			die("mount_bind");
 		++x;
 	}
 	return 0;
@@ -80,7 +80,7 @@ int main(int argc, char **argv) {
 	if (parse_argc(argc, argv, &conf) < 0)
 		return 1;
 	if (conf.child_argc < 1)
-		return -fail("expect executable path and arguments");
+		die("expect executable path and arguments");
 
 	ret = unshare
 		( CLONE_FS
@@ -97,61 +97,61 @@ int main(int argc, char **argv) {
 		);
 
 	if (ret < 0)
-		return -fail("unshare");
+		die("unshare");
 
 	// create directory for putting mounts inside
 	ret = mkdir("/tmp/waddle-newns", 0700);
 	if (ret < 0 && ret != -EEXIST)
-		return -fail("mkdir");
+		die("mkdir");
 	if (mount("waddle", "/tmp/waddle-newns", "tmpfs", 0, NULL) < 0)
-		return -fail("mount");
+		die("mount");
 
 	if (write_file_str("/proc/self/uid_map", "0 1002 1") < 0)
-		return -fail("write /proc/self/uid_map");
+		die("write /proc/self/uid_map");
 
 	// necessary to write gid_map
 	// https://unix.stackexchange.com/a/692194
 	if (write_file_str("/proc/self/setgroups", "deny") < 0)
-		return -fail("write /proc/self/setgroups");
+		die("write /proc/self/setgroups");
 
 	if (write_file_str("/proc/self/gid_map", "0 998 1") < 0)
-		return -fail("write /proc/self/gid_map");
+		die("write /proc/self/gid_map");
 
 	if (mkdir("/tmp/waddle-newns/root", 0700) < 0)
-		return -fail("mkdir /tmp/waddle-newns/root");
+		die("mkdir /tmp/waddle-newns/root");
 
 	if (mount("none", "/", NULL, MS_REC|MS_PRIVATE, NULL) < 0)
-		return -fail("remount /");
+		die("remount /");
 
 	// fork to enter new PID namespace properly
 	// also necessary to be able to mount the super-ultra-turbo-magic proc FS
 	ret = fork();
 	if (ret < 0)
-		return -fail("fork");
+		die("fork");
 	if (ret != 0)
 		return wait_all_descendants();
 
 	if (pivot_root("/tmp/waddle-newns", "/tmp/waddle-newns/root") < 0)
-		return -fail("pivot_root");
+		die("pivot_root");
 	if (chdir("/") < 0)
-		return -fail("chdir /");
+		die("chdir /");
 
 	// do not fucking change the location of this code
 	// change it just a bit and EPERM EPERM EPERM EPERM
 	// I'm losing my goddamn mind
 	if (conf.flags & CONFIG_FLAG_MOUNT_PROC) {
 		if (mkdir("/proc", 0700) < 0)
-			return -fail("mkdir /proc");
+			die("mkdir /proc");
 		if (mount("proc", "/proc", "proc", MS_NOSUID|MS_NODEV|MS_NOEXEC, NULL) < 0)
-			return -fail("mount /proc");
+			die("mount /proc");
 	}
 
 	if (apply_bind_mounts(&conf) < 0)
 		return -1;
 
 	if (umount2("/root", MNT_DETACH) < 0)
-		return -fail("umount /root");
+		die("umount /root");
 
 	execve(conf.child_argv[0], conf.child_argv, NULL);
-	return -fail("exec");
+	die("exec");
 }

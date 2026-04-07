@@ -5,11 +5,6 @@
 #define IFNAME_PREFIX  "waddle-"
 #define RANDOM_CHARS   "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-"
 
-static void die(const char *msg) {
-	fail(msg);
-	exit(1);
-}
-
 static void usage(const char *procname) {
 	write_str(2, "usage: ");
 	write_str(2, procname ? procname : PROCNAME);
@@ -147,7 +142,7 @@ int main(int argc, char **argv, char **environ) {
 
 	fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
 	if (fd < 0)
-		return -fail("socket AF_NETLINK, NETLINK_ROUTE");
+		die("socket AF_NETLINK, NETLINK_ROUTE");
 
 	{
 		addr.nl_family = AF_NETLINK;
@@ -156,7 +151,7 @@ int main(int argc, char **argv, char **environ) {
 	}
 
 	if (bind(fd, (const struct sockaddr *)&addr, sizeof addr) < 0)
-		return -fail("bind AF_NETLINK");
+		die("bind AF_NETLINK");
 
 	generate_name(ifname);
 
