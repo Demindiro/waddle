@@ -118,13 +118,6 @@ int main(int argc, char **argv, char **environ) {
 
 	argc -= 2, argv += 2;
 
-	netns_fd = open("/proc/self/ns/net", O_RDONLY, 0);
-	if (netns_fd < 0)
-		die("open /proc/self/ns/net");
-
-	if (unshare(CLONE_NEWNET) < 0)
-		die("unshare CLONE_NEWNET");
-
 	fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
 	if (fd < 0)
 		die("socket AF_NETLINK, NETLINK_ROUTE");
@@ -137,6 +130,13 @@ int main(int argc, char **argv, char **environ) {
 
 	if (bind(fd, (const struct sockaddr *)&addr, sizeof addr) < 0)
 		die("bind AF_NETLINK");
+
+	if (unshare(CLONE_NEWNET) < 0)
+		die("unshare CLONE_NEWNET");
+
+	netns_fd = open("/proc/self/ns/net", O_RDONLY, 0);
+	if (netns_fd < 0)
+		die("open /proc/self/ns/net");
 
 	generate_name(ifname);
 
@@ -160,8 +160,8 @@ int main(int argc, char **argv, char **environ) {
 
 		nlmsg.hdr.nlmsg_len += sizeof(nlmsg.hdr) + sizeof(nlmsg.ifi);
 
-		ifla_ifname(&nlmsg.hdr, "waddle");
-		veth_linkinfo(&nlmsg.hdr, "veth", ifname, netns_fd);
+		ifla_ifname(&nlmsg.hdr, ifname);
+		veth_linkinfo(&nlmsg.hdr, "veth", "waddle", netns_fd);
 
 		iov.iov_base = &nlmsg;
 		iov.iov_len  = nlmsg.hdr.nlmsg_len;
