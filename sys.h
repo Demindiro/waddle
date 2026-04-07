@@ -6,11 +6,148 @@
 #define NULL       ((void *)0)
 #define PATH_MAX   4096
 
+typedef   signed char      s8;
+typedef   signed short     s16;
+typedef   signed int       s32;
+typedef   signed long long s64;
+typedef unsigned char      u8;
+typedef unsigned short     u16;
+typedef unsigned int       u32;
+typedef unsigned long long u64;
+typedef u32 socklen_t;
+typedef u16 sa_family_t;
+
+struct iovec {
+	void     *iov_base;
+	size_t    iov_len;
+};
+
+struct msghdr {
+	void          *msg_name;
+	socklen_t      msg_namelen;
+	struct iovec  *msg_iov;
+	size_t         msg_iovlen;
+	void          *msg_control;
+	size_t         msg_controllen;
+	int            msg_flags;
+};
+
+struct sockaddr {
+	sa_family_t  sa_family;
+};
+
+struct sockaddr_nl {
+	sa_family_t  nl_family;
+	u16          nl_pad;
+	u32          nl_pid;
+	u32          nl_groups;
+};
+
+// https://docs.kernel.org/userspace-api/netlink/intro.html
+struct nlmsghdr {
+      u32   nlmsg_len;      /* Length of message including headers */
+      u16   nlmsg_type;     /* Generic Netlink Family (subsystem) ID */
+      u16   nlmsg_flags;    /* Flags - request or dump */
+      u32   nlmsg_seq;      /* Sequence number */
+      u32   nlmsg_pid;      /* Port ID, set to 0 */
+};
+
+struct genlmsghdr {
+      u8    cmd;            /* Command, as defined by the Family */
+      u8    version;        /* Irrelevant, set to 1 */
+      u16   reserved;       /* Reserved, set to 0 */
+};
+
+struct nlattr {
+	u16  nla_len;
+	u16  nla_type;
+};
+
+struct ifinfomsg {
+	sa_family_t  ifi_family; /* AF_UNSPEC */
+	u16          ifi_type;   /* Device type */
+	s32          ifi_index;  /* Interface index */
+	u32          ifi_flags;  /* Device flags  */
+	u32          ifi_change; /* change mask */
+};
+
+
+#define AF_UNSPEC          0
+#define AF_UNIX            1
+#define AF_INET            2
+#define AF_INET6          10
+#define AF_NETLINK        16
+
+#define NETLINK_ROUTE      0
+#define NETLINK_GENERIC   16
+
+#define SOCK_RAW                 3
+#define SOCK_CLOEXEC      02000000
+
+#define ARPHRD_NETROM     0
+
+#define RTM_NEWLINK   16
+#define RTM_DELLINK   17
+#define RTM_GETLINK   18
+#define RTM_SETLINK   19
+#define RTM_NEWADDR   20
+#define RTM_DELADDR   21
+#define RTM_GETADDR   22
+#define RTM_NEWROUTE  23
+#define RTM_DELROUTE  24
+#define RTM_GETROUTE  25
+
+#define NLM_F_REQUEST         0x01
+#define NLM_F_MULTI           0x02
+#define NLM_F_ACK             0x04
+#define NLM_F_ECHO            0x08
+#define NLM_F_DUMP_INTR       0x10
+#define NLM_F_DUMP_FILTERED   0x20
+#define NLM_F_ROOT           0x100
+#define NLM_F_MATCH          0x200
+#define NLM_F_ATOMIC         0x400
+#define NLM_F_REPLACE        0x100
+#define NLM_F_EXCL           0x200
+#define NLM_F_CREATE         0x400
+#define NLM_F_APPEND         0x800
+#define NLM_F_NONREC         0x100
+#define NLM_F_BULK           0x200
+#define NLM_F_CAPPED         0x100
+
+#define IFLA_ADDRESS     1
+#define IFLA_BROADCAST   2
+#define IFLA_IFNAME      3
+#define IFLA_MTU         4
+#define IFLA_LINK        5
+#define IFLA_QDISC       6
+#define IFLA_STATS       7
+#define IFLA_COST        8
+#define IFLA_PRIORITY    9
+#define IFLA_MASTER     10
+#define IFLA_WIRELESS   11
+#define IFLA_PROTINFO   12
+#define IFLA_TXQLEN     13
+#define IFLA_MAP        14
+#define IFLA_WEIGHT     15
+#define IFLA_OPERSTATE  16
+#define IFLA_LINKMODE   17
+#define IFLA_LINKINFO   18
+
+#define IFLA_INFO_KIND        1
+#define IFLA_INFO_DATA        2
+#define IFLA_INFO_XSTATS      3
+#define IFLA_INFO_SLAVE_KIND  4
+#define IFLA_INFO_SLAVE_DATA  5
+
 #ifdef __x86_64__
 # define SYS_WRITE          1
 # define SYS_OPEN           2
 # define SYS_CLOSE          3
 # define SYS_SENDFILE      40
+# define SYS_SOCKET        41
+# define SYS_SENDMSG       46
+# define SYS_RECVMSG       47
+# define SYS_BIND          49
 # define SYS_CLONE         56
 # define SYS_FORK          57
 # define SYS_EXECVE        59
@@ -97,7 +234,6 @@ static inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t
 #define FSCONFIG_CMD_CREATE   6
 
 
-
 static ssize_t write(int fd, const char *data, size_t n) {
 	return syscall3(SYS_WRITE, fd, (size_t)data, n);
 }
@@ -106,6 +242,18 @@ static int open(const char *path, int flags, int perm) {
 }
 static int close(int fd) {
 	return syscall1(SYS_CLOSE, fd);
+}
+static int socket(int domain, int type, int protocol) {
+	return syscall3(SYS_SOCKET, domain, type, protocol);
+}
+static int bind(int fd, const struct sockaddr *addr, socklen_t addrlen) {
+	return syscall3(SYS_BIND, fd, (size_t)addr, addrlen);
+}
+static int sendmsg(int fd, const struct msghdr *msg, int flags) {
+	return syscall3(SYS_SENDMSG, fd, (size_t)msg, flags);
+}
+static int recvmsg(int fd, struct msghdr *msg, int flags) {
+	return syscall3(SYS_RECVMSG, fd, (size_t)msg, flags);
 }
 static ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 	return syscall4(SYS_SENDFILE, out_fd, in_fd, (size_t)offset, count);
