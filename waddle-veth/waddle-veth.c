@@ -172,7 +172,7 @@ int main(int argc, char **argv, char **environ) {
 		nlmsg.hdr.nlmsg_pid = 0;
 
 		nlmsg.ifi.ifi_family = AF_UNSPEC;
-		nlmsg.ifi.ifi_type = ARPHRD_NETROM;
+		nlmsg.ifi.ifi_type = 0;
 		nlmsg.ifi.ifi_index = 0;
 		nlmsg.ifi.ifi_flags = 0;
 		nlmsg.ifi.ifi_change = 0;
