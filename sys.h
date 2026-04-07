@@ -1,24 +1,181 @@
+#pragma once
+
 #include <stdint.h>       // SIZE_MAX
 #include <sys/types.h>    // size_t, ssize_t
 
-#define PATH_MAX  4096
+#define NULL       ((void *)0)
+#define PATH_MAX   4096
+
+typedef   signed char      s8;
+typedef   signed short     s16;
+typedef   signed int       s32;
+typedef   signed long long s64;
+typedef unsigned char      u8;
+typedef unsigned short     u16;
+typedef unsigned int       u32;
+typedef unsigned long long u64;
+typedef u32 socklen_t;
+typedef u16 sa_family_t;
+typedef int pid_t;
+
+struct iovec {
+	void     *iov_base;
+	size_t    iov_len;
+};
+
+struct msghdr {
+	void          *msg_name;
+	socklen_t      msg_namelen;
+	struct iovec  *msg_iov;
+	size_t         msg_iovlen;
+	void          *msg_control;
+	size_t         msg_controllen;
+	int            msg_flags;
+};
+
+struct sockaddr {
+	sa_family_t  sa_family;
+};
+
+struct sockaddr_nl {
+	sa_family_t  nl_family;
+	u16          nl_pad;
+	u32          nl_pid;
+	u32          nl_groups;
+};
+
+// https://docs.kernel.org/userspace-api/netlink/intro.html
+struct nlmsghdr {
+      u32   nlmsg_len;      /* Length of message including headers */
+      u16   nlmsg_type;     /* Generic Netlink Family (subsystem) ID */
+      u16   nlmsg_flags;    /* Flags - request or dump */
+      u32   nlmsg_seq;      /* Sequence number */
+      u32   nlmsg_pid;      /* Port ID, set to 0 */
+};
+
+struct genlmsghdr {
+      u8    cmd;            /* Command, as defined by the Family */
+      u8    version;        /* Irrelevant, set to 1 */
+      u16   reserved;       /* Reserved, set to 0 */
+};
+
+struct nlattr {
+	u16  nla_len;
+	u16  nla_type;
+};
+
+struct ifinfomsg {
+	sa_family_t  ifi_family; /* AF_UNSPEC */
+	u16          ifi_type;   /* Device type */
+	s32          ifi_index;  /* Interface index */
+	u32          ifi_flags;  /* Device flags  */
+	u32          ifi_change; /* change mask */
+};
+
+
+#define AF_UNSPEC          0
+#define AF_UNIX            1
+#define AF_INET            2
+#define AF_INET6          10
+#define AF_NETLINK        16
+
+#define NETLINK_ROUTE      0
+#define NETLINK_GENERIC   16
+
+#define SOCK_RAW                 3
+#define SOCK_CLOEXEC      02000000
+
+#define ARPHRD_NETROM     0
+
+#define RTM_NEWLINK   16
+#define RTM_DELLINK   17
+#define RTM_GETLINK   18
+#define RTM_SETLINK   19
+#define RTM_NEWADDR   20
+#define RTM_DELADDR   21
+#define RTM_GETADDR   22
+#define RTM_NEWROUTE  23
+#define RTM_DELROUTE  24
+#define RTM_GETROUTE  25
+
+#define NLM_F_REQUEST         0x01
+#define NLM_F_MULTI           0x02
+#define NLM_F_ACK             0x04
+#define NLM_F_ECHO            0x08
+#define NLM_F_DUMP_INTR       0x10
+#define NLM_F_DUMP_FILTERED   0x20
+#define NLM_F_ROOT           0x100
+#define NLM_F_MATCH          0x200
+#define NLM_F_ATOMIC         0x400
+#define NLM_F_REPLACE        0x100
+#define NLM_F_EXCL           0x200
+#define NLM_F_CREATE         0x400
+#define NLM_F_APPEND         0x800
+#define NLM_F_NONREC         0x100
+#define NLM_F_BULK           0x200
+#define NLM_F_CAPPED         0x100
+
+#define IFLA_ADDRESS          1
+#define IFLA_BROADCAST        2
+#define IFLA_IFNAME           3
+#define IFLA_MTU              4
+#define IFLA_LINK             5
+#define IFLA_QDISC            6
+#define IFLA_STATS            7
+#define IFLA_COST             8
+#define IFLA_PRIORITY         9
+#define IFLA_MASTER          10
+#define IFLA_WIRELESS        11
+#define IFLA_PROTINFO        12
+#define IFLA_TXQLEN          13
+#define IFLA_MAP             14
+#define IFLA_WEIGHT          15
+#define IFLA_OPERSTATE       16
+#define IFLA_LINKMODE        17
+#define IFLA_LINKINFO        18
+#define IFLA_NET_NS_PID      19
+#define IFLA_IFALIAS         20
+#define IFLA_NUM_VF          21
+#define IFLA_VFINFO_LIST     22
+#define IFLA_STATS64         23
+#define IFLA_VF_PORTS        24
+#define IFLA_PORT_SELF       25
+#define IFLA_AF_SPEC         26
+#define IFLA_GROUP           27
+#define IFLA_NET_NS_FD       28
+
+#define IFLA_INFO_KIND        1
+#define IFLA_INFO_DATA        2
+#define IFLA_INFO_XSTATS      3
+#define IFLA_INFO_SLAVE_KIND  4
+#define IFLA_INFO_SLAVE_DATA  5
+
+#define IFNAMSIZ             15
 
 #ifdef __x86_64__
 # define SYS_WRITE          1
 # define SYS_OPEN           2
 # define SYS_CLOSE          3
 # define SYS_SENDFILE      40
+# define SYS_SOCKET        41
+# define SYS_SENDMSG       46
+# define SYS_RECVMSG       47
+# define SYS_BIND          49
 # define SYS_CLONE         56
 # define SYS_FORK          57
 # define SYS_EXECVE        59
+# define SYS_EXIT          60
 # define SYS_WAIT4         61
 # define SYS_CHDIR         80
 # define SYS_MKDIR         83
+# define SYS_GETPPID      110
 # define SYS_PIVOT_ROOT   155
+# define SYS_PRCTL        157
 # define SYS_CHROOT       161
 # define SYS_MOUNT        165
 # define SYS_UMOUNT2      166
 # define SYS_UNSHARE      272
+# define SYS_GETRANDOM    318
 # define SYS_FSOPEN       430
 # define SYS_FSCONFIG     431
 # define SYS_FSMOUNT      432
@@ -57,8 +214,6 @@ static inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t
 }
 #endif
 
-#define NULL  ((void *)0)
-
 #define EEXIST       17
 
 #define CLONE_FS            0x00000200
@@ -96,7 +251,6 @@ static inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t
 #define FSCONFIG_CMD_CREATE   6
 
 
-
 static ssize_t write(int fd, const char *data, size_t n) {
 	return syscall3(SYS_WRITE, fd, (size_t)data, n);
 }
@@ -106,11 +260,26 @@ static int open(const char *path, int flags, int perm) {
 static int close(int fd) {
 	return syscall1(SYS_CLOSE, fd);
 }
+static int socket(int domain, int type, int protocol) {
+	return syscall3(SYS_SOCKET, domain, type, protocol);
+}
+static int bind(int fd, const struct sockaddr *addr, socklen_t addrlen) {
+	return syscall3(SYS_BIND, fd, (size_t)addr, addrlen);
+}
+static int sendmsg(int fd, const struct msghdr *msg, int flags) {
+	return syscall3(SYS_SENDMSG, fd, (size_t)msg, flags);
+}
+static int recvmsg(int fd, struct msghdr *msg, int flags) {
+	return syscall3(SYS_RECVMSG, fd, (size_t)msg, flags);
+}
 static ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 	return syscall4(SYS_SENDFILE, out_fd, in_fd, (size_t)offset, count);
 }
 static int fork(void) {
 	return syscall0(SYS_FORK);
+}
+static void exit(int status) {
+	syscall1(SYS_EXIT, status);
 }
 static int chroot(const char *path) {
 	return syscall1(SYS_CHROOT, (size_t)path);
@@ -164,7 +333,9 @@ static int fsconfig(int fd, unsigned int cmd, const char *key, const void *value
 static int fsmount(int fsfd, unsigned int flags, unsigned int attr_flags) {
 	return syscall3(SYS_FSMOUNT, fsfd, flags, attr_flags);
 }
-
+static ssize_t getrandom(void *buf, size_t size, int flags) {
+	return syscall3(SYS_GETRANDOM, (size_t)buf, size, flags);
+}
 
 static size_t strlen(const char *s) {
 	const char *e = s;
@@ -202,224 +373,4 @@ static void *strcpy(char *dst, const char *src) {
 
 static void *strcat(char *dst, const char *src) {
 	return strcpy(dst + strlen(dst), src);
-}
-
-
-#define MAX_BIND_MOUNTS   100
-
-struct bind_mount {
-	char *target, *source;
-};
-
-struct config {
-	struct bind_mount bind_mounts[MAX_BIND_MOUNTS];
-	char **child_argv;
-	int child_argc;
-	int num_bind_mounts;
-	int flags;
-};
-
-#define CONFIG_FLAG_MOUNT_PROC   (1 << 0)
-
-
-static int streq(const char *x, const char *y) {
-	return strcmp(x, y) == 0;
-}
-
-static int write_str(int fd, const char *s) {
-	return write(fd, s, strlen(s));
-}
-
-static int write_file_str(const char *path, const char *s) {
-	int ret, fd;
-
-	fd = open(path, O_WRONLY, 0);
-	if (fd < 0)
-		return -1;
-	ret = write_str(fd, s);
-	close(fd);
-	return ret;
-}
-
-static ssize_t copyfile(const char *out_path, const char *in_path) {
-	ssize_t ret;
-	int out_fd, in_fd;
-
-	out_fd = open(out_path, O_WRONLY | O_CREAT | O_EXCL, 0700);
-	if (out_fd < 0)
-		return -1;
-	in_fd = open(in_path, O_RDONLY, 0);
-	if (in_fd < 0) {
-		close(out_fd);
-		return -1;
-	}
-	ret = sendfile(out_fd, in_fd, NULL, SIZE_MAX / 2);
-	close(in_fd);
-	close(out_fd);
-	return ret;
-}
-
-
-static int bind(const char *source, const char *target) {
-	if (mkdir(target, 0700) < 0)
-		return -1;
-	return mount(source, target, "", MS_BIND, NULL);
-}
-
-
-static int fail(const char *s) {
-	write_str(2, s);
-	write_str(2, " failed\n");
-	return -1;
-}
-
-
-static void printdec(int x) {
-	int neg = x < 0;
-
-	x = neg ? x : -x;
-	char buf[32], *p = buf + sizeof buf;
-	*--p = '\n';
-	do {
-		int c = x % 10;
-		x /= 10;
-		*--p = '0' - c;
-	} while (x != 0);
-	if (neg)
-		*--p = '-';
-	size_t l = (buf + sizeof buf) - p;
-	write(2, p, l);
-}
-
-
-static int wait_all_descendants(void) {
-	while (wait4(-1, NULL, 0, NULL) >= 0)
-		/* pass */;
-	return 0;
-}
-
-
-static int parse_argc(int argc, char **argv, struct config *conf) {
-	char **end = argv + argc, *a;
-
-	memset(conf, 0, sizeof(conf));
-	++argv;
-	while (argv != end) {
-		a = *argv++;
-		if (streq(a, "--")) {
-			break;
-		}
-		if (streq(a, "--mount-proc")) {
-			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
-		} else if (streq(a, "--bind-ro")) {
-			if (end - argv < 2)
-				return fail("--bind-ro <target> <source>");
-			conf->bind_mounts[conf->num_bind_mounts].target = *argv++;
-			conf->bind_mounts[conf->num_bind_mounts].source = *argv++;
-			++conf->num_bind_mounts;
-		} else {
-			return fail("argument");
-		}
-	}
-	conf->child_argv = argv;
-	conf->child_argc = end - argv;
-	return 0;
-}
-
-static int apply_bind_mounts(struct config *conf) {
-	struct bind_mount *x = conf->bind_mounts, *end = x + conf->num_bind_mounts;
-	char buf[PATH_MAX];
-
-	while (x != end) {
-		strcpy(buf, "/root/");
-		strcat(buf, x->source);
-		if (bind(buf, x->target) < 0)
-			return -fail("bind");
-		++x;
-	}
-	return 0;
-}
-
-int main(int argc, char **argv) {
-	struct config conf;
-	struct bind_mount *bind_mount;
-	int ret, fd;
-
-	if (parse_argc(argc, argv, &conf) < 0)
-		return 1;
-	if (conf.child_argc < 1)
-		return -fail("expect executable path and arguments");
-
-	ret = unshare
-		( CLONE_FS
-		| CLONE_FILES
-		| CLONE_NEWCGROUP
-		| CLONE_NEWIPC
-		| CLONE_NEWNET
-		| CLONE_NEWNS
-		| CLONE_NEWPID
-		| CLONE_NEWTIME
-		| CLONE_NEWUSER
-		| CLONE_NEWUTS
-		| CLONE_SYSVSEM
-		);
-
-	if (ret < 0)
-		return -fail("unshare");
-
-	// create directory for putting mounts inside
-	ret = mkdir("/tmp/waddle-newns", 0700);
-	if (ret < 0 && ret != -EEXIST)
-		return -fail("mkdir");
-	if (mount("waddle", "/tmp/waddle-newns", "tmpfs", 0, NULL) < 0)
-		return -fail("mount");
-
-	if (write_file_str("/proc/self/uid_map", "0 1002 1") < 0)
-		return -fail("write /proc/self/uid_map");
-
-	// necessary to write gid_map
-	// https://unix.stackexchange.com/a/692194
-	if (write_file_str("/proc/self/setgroups", "deny") < 0)
-		return -fail("write /proc/self/setgroups");
-
-	if (write_file_str("/proc/self/gid_map", "0 998 1") < 0)
-		return -fail("write /proc/self/gid_map");
-
-	if (mkdir("/tmp/waddle-newns/root", 0700) < 0)
-		return -fail("mkdir /tmp/waddle-newns/root");
-
-	if (mount("none", "/", NULL, MS_REC|MS_PRIVATE, NULL) < 0)
-		return -fail("remount /");
-
-	// fork to enter new PID namespace properly
-	// also necessary to be able to mount the super-ultra-turbo-magic proc FS
-	ret = fork();
-	if (ret < 0)
-		return -fail("fork");
-	if (ret != 0)
-		return wait_all_descendants();
-
-	if (pivot_root("/tmp/waddle-newns", "/tmp/waddle-newns/root") < 0)
-		return -fail("pivot_root");
-	if (chdir("/") < 0)
-		return -fail("chdir /");
-
-	// do not fucking change the location of this code
-	// change it just a bit and EPERM EPERM EPERM EPERM
-	// I'm losing my goddamn mind
-	if (conf.flags & CONFIG_FLAG_MOUNT_PROC) {
-		if (mkdir("/proc", 0700) < 0)
-			return -fail("mkdir /proc");
-		if (mount("proc", "/proc", "proc", MS_NOSUID|MS_NODEV|MS_NOEXEC, NULL) < 0)
-			return -fail("mount /proc");
-	}
-
-	if (apply_bind_mounts(&conf) < 0)
-		return -1;
-
-	if (umount2("/root", MNT_DETACH) < 0)
-		return -fail("umount /root");
-
-	execve(conf.child_argv[0], conf.child_argv, NULL);
-	return -fail("exec");
 }
