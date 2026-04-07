@@ -17,6 +17,36 @@ typedef unsigned long long u64;
 typedef u32 socklen_t;
 typedef u16 sa_family_t;
 typedef int pid_t;
+#if 0
+typedef u64 time64_t;
+typedef s32 suseconds_t;
+#endif
+
+#if 0
+struct timeval {
+	time64_t     tv_sec;
+	suseconds_t  tv_usec;
+};
+#endif
+
+struct rusage {
+	struct timeval  ru_utime;
+	struct timeval  ru_stime;
+	long            ru_maxrss;
+	long            ru_ixrss;
+	long            ru_idrss;
+	long            ru_isrss;
+	long            ru_minflt;
+	long            ru_majflt;
+	long            ru_nswap;
+	long            ru_inblock;
+	long            ru_outblock;
+	long            ru_msgsnd;
+	long            ru_msgrcv;
+	long            ru_nsignals;
+	long            ru_nvcsw;
+	long            ru_nivcsw;
+};
 
 struct iovec {
 	void     *iov_base;
