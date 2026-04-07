@@ -18,7 +18,7 @@ struct config {
 #define CONFIG_FLAG_MOUNT_PROC   (1 << 0)
 
 
-static int bind(const char *source, const char *target) {
+static int mount_bind(const char *source, const char *target) {
 	if (mkdir(target, 0700) < 0)
 		return -1;
 	return mount(source, target, "", MS_BIND, NULL);
@@ -65,8 +65,8 @@ static int apply_bind_mounts(struct config *conf) {
 	while (x != end) {
 		strcpy(buf, "/root/");
 		strcat(buf, x->source);
-		if (bind(buf, x->target) < 0)
-			return -fail("bind");
+		if (mount_bind(buf, x->target) < 0)
+			return -fail("mount_bind");
 		++x;
 	}
 	return 0;
