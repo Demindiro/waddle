@@ -65,11 +65,11 @@ static void ifla_ifname(struct nlmsghdr *msg, const char *name) {
 static void ifla_info_kind(struct nlmsghdr *msg, const char *kind) {
 	nla_append_one(msg, IFLA_INFO_KIND, kind, strlen(kind));
 }
-static void ifla_net_ns_fd(struct nlmsghdr *msg, pid_t fd) {
-	nla_append_one(msg, IFLA_NET_NS_FD, &fd, sizeof fd);
+static void ifla_net_ns_pid(struct nlmsghdr *msg, pid_t pid) {
+	nla_append_one(msg, IFLA_NET_NS_PID, &pid, sizeof pid);
 }
 
-static void veth_peer(struct nlmsghdr *msg, const char *peer_name, int netns_fd) {
+static void veth_peer(struct nlmsghdr *msg, const char *peer_name, pid_t netns_pid) {
 	// TODO figure out full format, strace just puts out plain bytes
 	// samples:
 	// `peer name abcdefghi` -> "\x24\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0e\x00\x03\x00\x61\x62\x63\x64\x65\x66\x67\x68\x69\x00\x00\x00"
@@ -86,22 +86,22 @@ static void veth_peer(struct nlmsghdr *msg, const char *peer_name, int netns_fd)
 	memset(zeros, 0, sizeof zeros);
 	nlmsg_append(msg, zeros, sizeof zeros);
 	ifla_ifname(msg, peer_name);
-	ifla_net_ns_fd(msg, netns_fd);
+	ifla_net_ns_pid(msg, netns_pid);
 	nla_end(msg, y);
 	nla_end(msg, x);
 }
 
-static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *peer, int netns_fd) {
+static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *peer, int netns_pid) {
 	size_t x;
 
 	x = nla_start(msg, IFLA_LINKINFO);
 	ifla_info_kind(msg, kind);
-	veth_peer(msg, peer, netns_fd);
+	veth_peer(msg, peer, netns_pid);
 	nla_end(msg, x);
 }
 
 int main(int argc, char **argv, char **environ) {
-	int fd, netns_fd;
+	int fd;
 	ssize_t ret;
 	struct sockaddr_nl addr;
 	struct msghdr msg;
@@ -134,10 +134,6 @@ int main(int argc, char **argv, char **environ) {
 	if (unshare(CLONE_NEWNET) < 0)
 		die("unshare CLONE_NEWNET");
 
-	netns_fd = open("/proc/self/ns/net", O_RDONLY, 0);
-	if (netns_fd < 0)
-		die("open /proc/self/ns/net");
-
 	generate_name(ifname);
 
 	{
@@ -161,7 +157,7 @@ int main(int argc, char **argv, char **environ) {
 		nlmsg.hdr.nlmsg_len += sizeof(nlmsg.hdr) + sizeof(nlmsg.ifi);
 
 		ifla_ifname(&nlmsg.hdr, ifname);
-		veth_linkinfo(&nlmsg.hdr, "veth", "waddle", netns_fd);
+		veth_linkinfo(&nlmsg.hdr, "veth", "waddle", getpid());
 
 		iov.iov_base = &nlmsg;
 		iov.iov_len  = nlmsg.hdr.nlmsg_len;

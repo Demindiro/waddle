@@ -186,6 +186,7 @@ struct ifinfomsg {
 # define SYS_WRITE          1
 # define SYS_OPEN           2
 # define SYS_CLOSE          3
+# define SYS_GETPID        39
 # define SYS_SENDFILE      40
 # define SYS_SOCKET        41
 # define SYS_SENDMSG       46
@@ -301,6 +302,9 @@ static inline int sendmsg(int fd, const struct msghdr *msg, int flags) {
 }
 static inline int recvmsg(int fd, struct msghdr *msg, int flags) {
 	return syscall3(SYS_RECVMSG, fd, (size_t)msg, flags);
+}
+static inline pid_t getpid(void) {
+	return syscall0(SYS_GETPID);
 }
 static inline ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 	return syscall4(SYS_SENDFILE, out_fd, in_fd, (size_t)offset, count);
