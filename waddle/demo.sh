@@ -28,7 +28,7 @@ cp `patchelf --print-interpreter $bins | head -n1` $dir/lib
 
 find $dir -type f
 
-exec ./waddle \
+exec env -i PATH=/bin ./waddle \
 	--mount-proc \
 	--bind-ro /bin $dir/bin \
 	--bind-ro /lib $dir/lib \

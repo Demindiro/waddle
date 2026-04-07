@@ -72,7 +72,7 @@ static int apply_bind_mounts(struct config *conf) {
 	return 0;
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	struct bind_mount *bind_mount;
 	int ret, fd;
@@ -152,6 +152,6 @@ int main(int argc, char **argv) {
 	if (umount2("/root", MNT_DETACH) < 0)
 		die("umount /root");
 
-	execve(conf.child_argv[0], conf.child_argv, NULL);
+	execve(conf.child_argv[0], conf.child_argv, environ);
 	die("exec");
 }
