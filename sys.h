@@ -1,11 +1,11 @@
 #pragma once
 
-#include <stdint.h>       // SIZE_MAX
-#include <sys/types.h>    // size_t, ssize_t
-
 #define NULL       ((void *)0)
 #define PATH_MAX   4096
 
+#ifdef __x86_64__
+typedef   signed long ssize_t;
+typedef unsigned long  size_t;
 typedef   signed char      s8;
 typedef   signed short     s16;
 typedef   signed int       s32;
@@ -14,20 +14,23 @@ typedef unsigned char      u8;
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 typedef unsigned long long u64;
+# define SIZE_MAX (~(size_t)0)
+#else
+# error "unsupported architecture"
+#endif
+
 typedef u32 socklen_t;
 typedef u16 sa_family_t;
 typedef int pid_t;
-#if 0
+typedef u64 time_t;
 typedef u64 time64_t;
 typedef s32 suseconds_t;
-#endif
+typedef u64 off_t;
 
-#if 0
 struct timeval {
 	time64_t     tv_sec;
 	suseconds_t  tv_usec;
 };
-#endif
 
 struct rusage {
 	struct timeval  ru_utime;
@@ -538,6 +541,10 @@ static inline void *strncpy(char *dst, const char *src, size_t n) {
 
 static inline void *strcat(char *dst, const char *src) {
 	return strcpy(dst + strlen(dst), src);
+}
+
+static inline u32 htobe32(u32 x) {
+	return (x << 24) | ((x << 16) & 0xff0000) | ((x << 8) & 0xff00) | (x & 0xff);
 }
 
 static unsigned int if_nametoindex(const char *name) {
