@@ -33,8 +33,8 @@ static void nlmsg_append(struct nlmsghdr *msg, const void *data, size_t n) {
 	msg->nlmsg_len += n;
 }
 static void nlmsg_pad4(struct nlmsghdr *msg) {
-	msg->nlmsg_len += 3;
-	msg->nlmsg_len &= ~3;
+	while ((msg->nlmsg_len & 3) != 0)
+		((char*)msg)[msg->nlmsg_len++] = 0;
 }
 
 static size_t  nla_start(struct nlmsghdr *msg, u16 type) {
