@@ -8,7 +8,7 @@ dir=/tmp/waddle-demo
 bins="`which $bins`"
 libs="`libtree -pv $bins | grep runpath | rev | cut -d ' ' -f 2 | rev | sort | uniq`"
 
-make waddle || exit
+./build.sh || exit
 
 rm -rf $dir
 
@@ -30,7 +30,7 @@ find $dir -type f
 
 cp /etc/protocols $dir/etc/protocols
 
-exec env -i PATH=/bin ./waddle \
+exec env -i PATH=/bin ./bin/waddle \
 	--netns \
 	--mount-proc \
 	--bind-ro /bin $dir/bin \
