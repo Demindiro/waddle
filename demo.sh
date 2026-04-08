@@ -4,15 +4,19 @@
 
 bins="sh ls cat gcc mkdir rmdir id ping env ip curl"
 dir=/tmp/waddle-demo
+overlay=/tmp/waddle-demo-overlay
+overlay_work=/tmp/waddle-demo-overlay-work
 
 bins="`which $bins`"
 libs="`libtree -pv $bins | grep runpath | rev | cut -d ' ' -f 2 | rev | sort | uniq`"
 
 ./build.sh || exit
 
-rm -rf $dir
+rm -rf $dir $overlay $overlay_work
 
 mkdir -p $dir/bin $dir/lib $dir/etc
+
+mkdir -p $overlay $overlay_work # TODO
 
 cp $bins $dir/bin
 cp $libs $dir/lib
@@ -34,4 +38,5 @@ exec env -i PATH=/bin ./bin/waddle \
 	--net \
 	--mount-proc \
 	--base $dir \
+	--overlay $overlay $overlay_work \
 	-- /bin/sh

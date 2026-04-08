@@ -6,6 +6,7 @@
 struct config {
 	char *base_dir;
 	char *overlay_dir;
+	char *overlay_workdir;
 	char **child_argv;
 	int child_argc;
 	int num_bind_mounts;
@@ -42,11 +43,12 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 				die("--base already specified");
 			conf->base_dir = *argv++;
 		} else if (streq(a, "--overlay")) {
-			if (end - argv < 1)
-				die("--overlay <dir>");
+			if (end - argv < 2)
+				die("--overlay <dir> <workdir>");
 			if (conf->overlay_dir)
 				die("--overlay already specified");
 			conf->overlay_dir = *argv++;
+			conf->overlay_workdir = *argv++;
 		} else {
 			die("argument");
 		}
@@ -86,6 +88,7 @@ static void mkdir_rec(const char *path) {
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	int ret;
+	char buf[4096];
 
 	if (parse_argc(argc, argv, &conf) < 0)
 		return 1;
@@ -111,12 +114,6 @@ int main(int argc, char **argv, char **environ) {
 	if (ret < 0)
 		die("unshare");
 
-	/* create directory for putting mounts inside
-	 */
-	mkdir_rec(PREP_DIR);
-	if (mount(conf.base_dir, "/tmp/waddle-newns", "", MS_BIND|MS_REC, NULL) < 0)
-		die("mount base");
-
 	if (write_file_str("/proc/self/uid_map", "0 1002 1") < 0)
 		die("write /proc/self/uid_map");
 
@@ -128,6 +125,24 @@ int main(int argc, char **argv, char **environ) {
 
 	if (write_file_str("/proc/self/gid_map", "0 998 1") < 0)
 		die("write /proc/self/gid_map");
+
+	mkdir_rec(PREP_DIR);
+
+	if (conf.overlay_dir) {
+		mkdir_rec(conf.overlay_dir);
+		mkdir_rec(conf.overlay_workdir);
+		strcpy(buf, "lowerdir=");
+		strcat(buf, conf.base_dir);
+		strcat(buf, ",upperdir=");
+		strcat(buf, conf.overlay_dir);
+		strcat(buf, ",workdir=");
+		strcat(buf, conf.overlay_workdir);
+		if (mount("", PREP_DIR, "overlay", 0, buf) < 0)
+			die("mount overlay");
+	} else {
+		if (mount(conf.base_dir, PREP_DIR, "", MS_BIND|MS_REC, NULL) < 0)
+			die("mount base");
+	}
 
 	mkdir_rec(PREP_DIR "/root");
 
