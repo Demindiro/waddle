@@ -16,6 +16,7 @@ struct config {
 };
 
 #define CONFIG_FLAG_MOUNT_PROC   (1 << 0)
+#define CONFIG_FLAG_NETNS        (1 << 1)
 
 
 static int mount_bind(const char *source, const char *target) {
@@ -41,7 +42,9 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 		if (streq(a, "--")) {
 			break;
 		}
-		if (streq(a, "--mount-proc")) {
+		if (streq(a, "--netns")) {
+			conf->flags |= CONFIG_FLAG_NETNS;
+		} else if (streq(a, "--mount-proc")) {
 			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
 		} else if (streq(a, "--bind-ro")) {
 			if (end - argv < 2)
@@ -93,6 +96,7 @@ int main(int argc, char **argv, char **environ) {
 		| CLONE_NEWUSER
 		| CLONE_NEWUTS
 		| CLONE_SYSVSEM
+		| (conf.flags & CONFIG_FLAG_NETNS ? CLONE_NEWNET : 0)
 		);
 
 	if (ret < 0)
