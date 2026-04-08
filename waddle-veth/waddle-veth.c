@@ -16,9 +16,10 @@ static void usage(const char *procname) {
 static void generate_name(char out[16]) {
 	size_t n;
 
-	// "If the urandom source has been initialized, reads of up to 256 bytes
-	// will always return as many bytes as requested and will not be interrupted
-	// by signals."
+	/* "If the urandom source has been initialized, reads of up to 256 bytes
+	 * will always return as many bytes as requested and will not be interrupted
+	 * by signals."
+	 */
 	n = 16;
 	if (getrandom(out, n, 0) < 0)
 		die("getrandom failed");
@@ -74,7 +75,7 @@ static void veth_peer(struct nlmsghdr *msg, const char *peer_name, pid_t netns_p
 	size_t x, y;
 
 	x = nla_start(msg, IFLA_INFO_DATA);
-	y = nla_start(msg, 1); // TODO magic constant
+	y = nla_start(msg, 1); /* TODO magic constant */
 	memset(&ifi, 0, sizeof ifi);
 	nlmsg_append(msg, &ifi, sizeof ifi);
 	ifla_ifname(msg, peer_name);
@@ -256,7 +257,7 @@ static void rtm_addr_add_inet(int fd, u32 index, u32 addr, u8 prefixlen) {
 	addr = htobe32(addr);
 	nla_append_one(&nlmsg.hdr, IFA_LOCAL, &addr, sizeof addr);
 	nla_append_one(&nlmsg.hdr, IFA_ADDRESS, &addr, sizeof addr);
-	(void)prefixlen; // FIXME we forgot about this
+	(void)prefixlen; /* FIXME we forgot about this */
 
 	netlink_send(fd, &nlmsg.hdr);
 	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);

@@ -1,5 +1,8 @@
 #pragma once
 
+#define inline __inline
+#define asm __asm__
+
 #define NULL       ((void *)0)
 #define PATH_MAX   4096
 
@@ -77,7 +80,7 @@ struct sockaddr_nl {
 	u32          nl_groups;
 };
 
-// https://docs.kernel.org/userspace-api/netlink/intro.html
+/* https://docs.kernel.org/userspace-api/netlink/intro.html */
 struct nlmsghdr {
       u32   nlmsg_len;      /* Length of message including headers */
       u16   nlmsg_type;     /* Generic Netlink Family (subsystem) ID */
@@ -375,7 +378,7 @@ static inline inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2,
 #define FSCONFIG_CMD_CREATE   6
 
 struct ifmap {
-	// copied from musl libc
+	/* copied from musl libc */
 	unsigned long int mem_start;
 	unsigned long int mem_end;
 	unsigned short int base_addr;
@@ -438,7 +441,7 @@ static inline int setsockopt(int fd, int level, int optname, void *optval, sockl
 static inline int getsockopt(int fd, int level, int optname, void *optval, socklen_t *optlen) {
 	return syscall5(SYS_GETSOCKOPT, fd, level, optname, (size_t)optval, (size_t)optlen);
 }
-static inline int clone(typeof(int (void*)) fn, void *stack, int flags, void *arg) {
+static inline int clone(int fn(void*), void *stack, int flags, void *arg) {
 	return syscall4(SYS_CLONE, (size_t)fn, (size_t)stack, flags, (size_t)arg);
 }
 static inline int execve(const char *path, char *const *argv, char *const *envp) {
@@ -490,8 +493,8 @@ static inline int fsmount(int fsfd, unsigned int flags, unsigned int attr_flags)
 static inline ssize_t getrandom(void *buf, size_t size, int flags) {
 	return syscall3(SYS_GETRANDOM, (size_t)buf, size, flags);
 }
-// behold the most fucked interface on the planet
-// I will not attempt to replicate it accurately
+/* behold the most fucked interface on the planet */
+/* I will not attempt to replicate it accurately  */
 static inline int ioctl(int fd, int request, size_t arg) {
 	return syscall3(SYS_IOCTL, fd, request, arg);
 }
