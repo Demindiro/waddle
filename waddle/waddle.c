@@ -56,6 +56,33 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 	return 0;
 }
 
+static void mkdir_rec(const char *path) {
+	int ret;
+	size_t i;
+	char buf[4096], c;
+
+	if (path[0] == 0)
+		return;
+	i = 1;
+	strcpy(buf, path);
+	while (1) {
+		c = buf[i];
+		if (c == '/' || c == 0) {
+			buf[i] = 0;
+			ret = mkdir(buf, 0700);
+			if (ret < 0 && ret != -EEXIST) {
+				strcpy(buf, "mkdir_rec");
+				strcat(buf, path);
+				die(buf);
+			}
+			if (c == 0)
+				break;
+			buf[i] = c;
+		}
+		i++;
+	}
+}
+
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	int ret;
@@ -86,9 +113,7 @@ int main(int argc, char **argv, char **environ) {
 
 	/* create directory for putting mounts inside
 	 */
-	ret = mkdir(PREP_DIR, 0700);
-	if (ret < 0 && ret != -EEXIST)
-		die("mkdir " PREP_DIR);
+	mkdir_rec(PREP_DIR);
 	if (mount(conf.base_dir, "/tmp/waddle-newns", "", MS_BIND|MS_REC, NULL) < 0)
 		die("mount base");
 
@@ -104,9 +129,7 @@ int main(int argc, char **argv, char **environ) {
 	if (write_file_str("/proc/self/gid_map", "0 998 1") < 0)
 		die("write /proc/self/gid_map");
 
-	ret = mkdir(PREP_DIR "/root", 0700);
-	if (ret < 0 && ret != -EEXIST)
-		die("mkdir " PREP_DIR "/root");
+	mkdir_rec(PREP_DIR "/root");
 
 	/* fork to enter new PID namespace properly
 	 * also necessary to be able to mount the super-ultra-turbo-magic proc FS
@@ -127,9 +150,7 @@ int main(int argc, char **argv, char **environ) {
 	 * I'm losing my goddamn mind
 	 */
 	if (conf.flags & CONFIG_FLAG_MOUNT_PROC) {
-		ret = mkdir("/proc", 0700);
-		if (ret < 0 && ret != -EEXIST)
-			die("mkdir /proc");
+		mkdir_rec("/proc");
 		if (mount("proc", "/proc", "proc", MS_NOSUID|MS_NODEV|MS_NOEXEC, NULL) < 0)
 			die("mount /proc");
 	}
