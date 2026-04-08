@@ -161,8 +161,11 @@ static void rtm_create_veth(int fd, const char *ifname_a, const char *ifname_b) 
 	nlmsg.hdr.nlmsg_seq = 0;
 	nlmsg.hdr.nlmsg_pid = 0;
 
-	memset(&ifi, 0, sizeof ifi);
-	ifi.ifi_flags = IFF_UP;
+	ifi.ifi_family = 0;
+	ifi.ifi_type   = 0;
+	ifi.ifi_index  = 0;
+	ifi.ifi_flags  = IFF_UP;
+	ifi.ifi_change = IFF_UP;
 	nlmsg_append(&nlmsg.hdr, &ifi, sizeof ifi);
 
 	ifla_ifname(&nlmsg.hdr, ifname_a);
@@ -172,12 +175,51 @@ static void rtm_create_veth(int fd, const char *ifname_a, const char *ifname_b) 
 	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);
 }
 
+static u32 rtm_link_index(int fd, const char *ifname) {
+	struct {
+		struct nlmsghdr   hdr;
+		char              data[20000];
+	} nlmsg;
+	struct ifinfomsg ifi;
+
+	nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
+	nlmsg.hdr.nlmsg_type = RTM_GETLINK;
+	nlmsg.hdr.nlmsg_flags = NLM_F_REQUEST;
+	nlmsg.hdr.nlmsg_seq = 0;
+	nlmsg.hdr.nlmsg_pid = 0;
+
+	ifi.ifi_family = AF_PACKET;
+	ifi.ifi_type   = 0;
+	ifi.ifi_index  = 0;
+	ifi.ifi_flags  = 0;
+	ifi.ifi_change = 0;
+	nlmsg_append(&nlmsg.hdr, &ifi, sizeof ifi);
+
+	nla_append_one(&nlmsg.hdr, IFLA_IFNAME, ifname, strlen(ifname) + 1);
+
+	netlink_send(fd, &nlmsg.hdr);
+	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);
+
+	if (nlmsg.hdr.nlmsg_type == NLMSG_ERROR)
+		return 0;
+	if (nlmsg.hdr.nlmsg_type != RTM_NEWLINK)
+		die("rtm_link_index expected RTM_NEWLINK");
+
+	memcpy(&ifi, nlmsg.data, sizeof ifi);
+	return ifi.ifi_index;
+}
+
 static void rtm_link_up(int fd, const char *ifname) {
 	struct {
 		struct nlmsghdr   hdr;
 		char              data[200];
 	} nlmsg;
 	struct ifinfomsg ifi;
+	u32 index;
+
+	index = rtm_link_index(fd, ifname);
+	if (index == 0)
+		die("interface not found");
 
 	nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
 	nlmsg.hdr.nlmsg_type = RTM_SETLINK;
@@ -187,7 +229,7 @@ static void rtm_link_up(int fd, const char *ifname) {
 
 	ifi.ifi_family = 0;
 	ifi.ifi_type   = 0;
-	ifi.ifi_index  = if_nametoindex(ifname);
+	ifi.ifi_index  = index;
 	ifi.ifi_flags  = IFF_UP;
 	ifi.ifi_change = IFF_UP;
 	nlmsg_append(&nlmsg.hdr, &ifi, sizeof ifi);
