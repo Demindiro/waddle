@@ -1,6 +1,8 @@
 #include "../sys.h"
 #include "../util.h"
 
+#define PREP_DIR     "/tmp/waddle-newns"
+
 struct config {
 	char *base_dir;
 	char *overlay_dir;
@@ -84,9 +86,9 @@ int main(int argc, char **argv, char **environ) {
 
 	/* create directory for putting mounts inside
 	 */
-	ret = mkdir("/tmp/waddle-newns", 0700);
+	ret = mkdir(PREP_DIR, 0700);
 	if (ret < 0 && ret != -EEXIST)
-		die("mkdir /tmp/waddle-newns");
+		die("mkdir " PREP_DIR);
 	if (mount(conf.base_dir, "/tmp/waddle-newns", "", MS_BIND|MS_REC, NULL) < 0)
 		die("mount base");
 
@@ -102,9 +104,9 @@ int main(int argc, char **argv, char **environ) {
 	if (write_file_str("/proc/self/gid_map", "0 998 1") < 0)
 		die("write /proc/self/gid_map");
 
-	ret = mkdir("/tmp/waddle-newns/root", 0700);
+	ret = mkdir(PREP_DIR "/root", 0700);
 	if (ret < 0 && ret != -EEXIST)
-		die("mkdir /tmp/waddle-newns/root");
+		die("mkdir " PREP_DIR "/root");
 
 	/* fork to enter new PID namespace properly
 	 * also necessary to be able to mount the super-ultra-turbo-magic proc FS
@@ -115,7 +117,7 @@ int main(int argc, char **argv, char **environ) {
 	if (ret != 0)
 		return wait_all_descendants();
 
-	if (pivot_root("/tmp/waddle-newns", "/tmp/waddle-newns/root") < 0)
+	if (pivot_root(PREP_DIR, PREP_DIR "/root") < 0)
 		die("pivot_root");
 	if (chdir("/") < 0)
 		die("chdir /");
