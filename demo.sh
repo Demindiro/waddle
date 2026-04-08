@@ -33,7 +33,5 @@ cp /etc/protocols $dir/etc/protocols
 exec env -i PATH=/bin ./bin/waddle \
 	--net \
 	--mount-proc \
-	--bind-ro /bin $dir/bin \
-	--bind-ro /lib $dir/lib \
-	--bind-ro /etc $dir/etc \
+	--base $dir \
 	-- /bin/sh

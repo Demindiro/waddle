@@ -1,14 +1,9 @@
 #include "../sys.h"
 #include "../util.h"
 
-#define MAX_BIND_MOUNTS   100
-
-struct bind_mount {
-	char *target, *source;
-};
-
 struct config {
-	struct bind_mount bind_mounts[MAX_BIND_MOUNTS];
+	char *base_dir;
+	char *overlay_dir;
 	char **child_argv;
 	int child_argc;
 	int num_bind_mounts;
@@ -18,19 +13,11 @@ struct config {
 #define CONFIG_FLAG_MOUNT_PROC   (1 << 0)
 #define CONFIG_FLAG_NET          (1 << 1)
 
-
-static int mount_bind(const char *source, const char *target) {
-	if (mkdir(target, 0700) < 0)
-		return -1;
-	return mount(source, target, "", MS_BIND, NULL);
-}
-
 static int wait_all_descendants(void) {
 	while (wait4(-1, NULL, 0, NULL) >= 0)
 		/* pass */;
 	return 0;
 }
-
 
 static int parse_argc(int argc, char **argv, struct config *conf) {
 	char **end = argv + argc, *a;
@@ -46,12 +33,18 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 			conf->flags |= CONFIG_FLAG_NET;
 		} else if (streq(a, "--mount-proc")) {
 			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
-		} else if (streq(a, "--bind-ro")) {
-			if (end - argv < 2)
-				die("--bind-ro <target> <source>");
-			conf->bind_mounts[conf->num_bind_mounts].target = *argv++;
-			conf->bind_mounts[conf->num_bind_mounts].source = *argv++;
-			++conf->num_bind_mounts;
+		} else if (streq(a, "--base")) {
+			if (end - argv < 1)
+				die("--base <dir>");
+			if (conf->base_dir)
+				die("--base already specified");
+			conf->base_dir = *argv++;
+		} else if (streq(a, "--overlay")) {
+			if (end - argv < 1)
+				die("--overlay <dir>");
+			if (conf->overlay_dir)
+				die("--overlay already specified");
+			conf->overlay_dir = *argv++;
 		} else {
 			die("argument");
 		}
@@ -61,26 +54,14 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 	return 0;
 }
 
-static int apply_bind_mounts(struct config *conf) {
-	struct bind_mount *x = conf->bind_mounts, *end = x + conf->num_bind_mounts;
-	char buf[PATH_MAX];
-
-	while (x != end) {
-		strcpy(buf, "/root/");
-		strcat(buf, x->source);
-		if (mount_bind(buf, x->target) < 0)
-			die("mount_bind");
-		++x;
-	}
-	return 0;
-}
-
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	int ret;
 
 	if (parse_argc(argc, argv, &conf) < 0)
 		return 1;
+	if (!conf.base_dir)
+		die("--base <dir> is required");
 	if (conf.child_argc < 1)
 		die("expect executable path and arguments");
 
@@ -105,9 +86,9 @@ int main(int argc, char **argv, char **environ) {
 	 */
 	ret = mkdir("/tmp/waddle-newns", 0700);
 	if (ret < 0 && ret != -EEXIST)
-		die("mkdir");
-	if (mount("waddle", "/tmp/waddle-newns", "tmpfs", 0, NULL) < 0)
-		die("mount");
+		die("mkdir /tmp/waddle-newns");
+	if (mount(conf.base_dir, "/tmp/waddle-newns", "", MS_BIND|MS_REC, NULL) < 0)
+		die("mount base");
 
 	if (write_file_str("/proc/self/uid_map", "0 1002 1") < 0)
 		die("write /proc/self/uid_map");
@@ -121,11 +102,9 @@ int main(int argc, char **argv, char **environ) {
 	if (write_file_str("/proc/self/gid_map", "0 998 1") < 0)
 		die("write /proc/self/gid_map");
 
-	if (mkdir("/tmp/waddle-newns/root", 0700) < 0)
+	ret = mkdir("/tmp/waddle-newns/root", 0700);
+	if (ret < 0 && ret != -EEXIST)
 		die("mkdir /tmp/waddle-newns/root");
-
-	if (mount("none", "/", NULL, MS_REC|MS_PRIVATE, NULL) < 0)
-		die("remount /");
 
 	/* fork to enter new PID namespace properly
 	 * also necessary to be able to mount the super-ultra-turbo-magic proc FS
@@ -146,14 +125,12 @@ int main(int argc, char **argv, char **environ) {
 	 * I'm losing my goddamn mind
 	 */
 	if (conf.flags & CONFIG_FLAG_MOUNT_PROC) {
-		if (mkdir("/proc", 0700) < 0)
+		ret = mkdir("/proc", 0700);
+		if (ret < 0 && ret != -EEXIST)
 			die("mkdir /proc");
 		if (mount("proc", "/proc", "proc", MS_NOSUID|MS_NODEV|MS_NOEXEC, NULL) < 0)
 			die("mount /proc");
 	}
-
-	if (apply_bind_mounts(&conf) < 0)
-		return -1;
 
 	if (umount2("/root", MNT_DETACH) < 0)
 		die("umount /root");
