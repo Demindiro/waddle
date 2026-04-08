@@ -209,17 +209,12 @@ static u32 rtm_link_index(int fd, const char *ifname) {
 	return ifi.ifi_index;
 }
 
-static void rtm_link_up(int fd, const char *ifname) {
+static void rtm_link_up(int fd, u32 index) {
 	struct {
 		struct nlmsghdr   hdr;
 		char              data[200];
 	} nlmsg;
 	struct ifinfomsg ifi;
-	u32 index;
-
-	index = rtm_link_index(fd, ifname);
-	if (index == 0)
-		die("interface not found");
 
 	nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
 	nlmsg.hdr.nlmsg_type = RTM_SETLINK;
@@ -238,8 +233,37 @@ static void rtm_link_up(int fd, const char *ifname) {
 	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);
 }
 
+static void rtm_addr_add_inet(int fd, u32 index, u32 addr, u8 prefixlen) {
+	struct {
+		struct nlmsghdr   hdr;
+		char              data[200];
+	} nlmsg;
+	struct ifaddrmsg ifa;
+
+	nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
+	nlmsg.hdr.nlmsg_type = RTM_NEWADDR;
+	nlmsg.hdr.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK | NLM_F_EXCL | NLM_F_CREATE;
+	nlmsg.hdr.nlmsg_seq = 1338;
+	nlmsg.hdr.nlmsg_pid = 0;
+
+	ifa.ifa_family    = AF_INET;
+	ifa.ifa_prefixlen = 28;
+	ifa.ifa_flags     = 0;
+	ifa.ifa_scope     = RT_SCOPE_UNIVERSE;
+	ifa.ifa_index     = index;
+	nlmsg_append(&nlmsg.hdr, &ifa, sizeof ifa);
+
+	addr = htobe32(addr);
+	nla_append_one(&nlmsg.hdr, IFA_LOCAL, &addr, sizeof addr);
+	nla_append_one(&nlmsg.hdr, IFA_ADDRESS, &addr, sizeof addr);
+
+	netlink_send(fd, &nlmsg.hdr);
+	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);
+}
+
 int main(int argc, char **argv, char **environ) {
 	int fd, fd2;
+	u32 index, index2;
 	char ifname[16];
 
 	if (argc < 3 || !streq(argv[1], "--"))
@@ -256,7 +280,17 @@ int main(int argc, char **argv, char **environ) {
 
 	generate_name(ifname);
 	rtm_create_veth(fd, ifname, IFNAME);
-	rtm_link_up(fd2, IFNAME);
+
+	index = rtm_link_index(fd, ifname);
+	if (index == 0)
+		die("interface not found");
+	index2 = rtm_link_index(fd2, IFNAME);
+	if (index2 == 0)
+		die("interface not found");
+
+	rtm_link_up(fd2, index2);
+	rtm_addr_add_inet(fd, index, 0x0a000001, 29);
+	rtm_addr_add_inet(fd2, index2, 0x0a000002, 29);
 
 	execve(argv[0], argv, environ);
 	die("execve");

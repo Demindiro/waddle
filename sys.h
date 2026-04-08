@@ -189,6 +189,11 @@ struct ifaddrmsg {
 #define RTM_DELROUTE  24
 #define RTM_GETROUTE  25
 
+#define NLMSG_NOOP               1
+#define NLMSG_ERROR              2
+#define NLMSG_DONE               3
+#define NLMSG_OVERRUN            4
+
 #define NLM_F_REQUEST         0x01
 #define NLM_F_MULTI           0x02
 #define NLM_F_ACK             0x04
@@ -197,6 +202,7 @@ struct ifaddrmsg {
 #define NLM_F_DUMP_FILTERED   0x20
 #define NLM_F_ROOT           0x100
 #define NLM_F_MATCH          0x200
+#define NLM_F_DUMP           (NLM_F_ROOT | NLM_F_MATCH)
 #define NLM_F_ATOMIC         0x400
 #define NLM_F_REPLACE        0x100
 #define NLM_F_EXCL           0x200
