@@ -256,6 +256,7 @@ static void rtm_addr_add_inet(int fd, u32 index, u32 addr, u8 prefixlen) {
 	addr = htobe32(addr);
 	nla_append_one(&nlmsg.hdr, IFA_LOCAL, &addr, sizeof addr);
 	nla_append_one(&nlmsg.hdr, IFA_ADDRESS, &addr, sizeof addr);
+	(void)prefixlen; // FIXME we forgot about this
 
 	netlink_send(fd, &nlmsg.hdr);
 	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);

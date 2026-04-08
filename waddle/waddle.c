@@ -77,8 +77,7 @@ static int apply_bind_mounts(struct config *conf) {
 
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
-	struct bind_mount *bind_mount;
-	int ret, fd;
+	int ret;
 
 	if (parse_argc(argc, argv, &conf) < 0)
 		return 1;

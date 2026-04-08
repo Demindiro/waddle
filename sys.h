@@ -422,8 +422,9 @@ static inline ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t coun
 static inline int fork(void) {
 	return syscall0(SYS_FORK);
 }
-static inline void exit(int status) {
+_Noreturn static inline void exit(int status) {
 	syscall1(SYS_EXIT, status);
+	__builtin_unreachable();
 }
 static inline int chroot(const char *path) {
 	return syscall1(SYS_CHROOT, (size_t)path);
@@ -545,22 +546,4 @@ static inline void *strcat(char *dst, const char *src) {
 
 static inline u32 htobe32(u32 x) {
 	return (x << 24) | ((x << 16) & 0xff0000) | ((x << 8) & 0xff00) | (x & 0xff);
-}
-
-static unsigned int if_nametoindex(const char *name) {
-	// partly copied from musl libc
-	struct ifreq ifr;
-	int fd, r;
-	size_t namelen;
-
-	namelen = strlen(name);
-	if (namelen > IFNAMSIZ)
-		return 0;
-	strcpy(ifr.ifr_name, name);
-	fd = socket(AF_UNIX, SOCK_DGRAM|SOCK_CLOEXEC, 0);
-	if (fd < 0)
-		return 0;
-	r = ioctl(fd, SIOCGIFINDEX, (size_t)&ifr);
-	close(fd);
-	return r < 0 ? 0 : ifr.ifr_ifindex;
 }
