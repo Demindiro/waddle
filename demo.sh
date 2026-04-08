@@ -31,7 +31,7 @@ find $dir -type f
 cp /etc/protocols $dir/etc/protocols
 
 exec env -i PATH=/bin ./bin/waddle \
-	--netns \
+	--net \
 	--mount-proc \
 	--bind-ro /bin $dir/bin \
 	--bind-ro /lib $dir/lib \
