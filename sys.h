@@ -102,18 +102,79 @@ struct ifinfomsg {
 	u32          ifi_change; /* change mask */
 };
 
+struct ifaddrmsg {
+	u8   ifa_family;
+	u8   ifa_prefixlen;
+	u8   ifa_flags;
+	u8   ifa_scope;
+	u32  ifa_index;
+};
 
 #define AF_UNSPEC          0
 #define AF_UNIX            1
 #define AF_INET            2
+#define AF_AX25            3
+#define AF_IPX             4
+#define AF_APPLETALK       5
+#define AF_NETROM          6
+#define AF_BRIDGE          7
+#define AF_ATMPVC          8
+#define AF_X25             9
 #define AF_INET6          10
+#define AF_ROSE           11
+#define AF_DECnet         12
+#define AF_NETBEUI        13
+#define AF_SECURITY       14
+#define AF_KEY            15
 #define AF_NETLINK        16
+#define AF_PACKET         17
+#define AF_ASH            18
+#define AF_ECONET         19
+#define AF_ATMSVC         20
+#define AF_RDS            21
+#define AF_SNA            22
+#define AF_IRDA           23
+#define AF_PPPOX          24
+#define AF_WANPIPE        25
+#define AF_LLC            26
+#define AF_IB             27
+#define AF_MPLS           28
+#define AF_CAN            29
+#define AF_TIPC           30
+#define AF_BLUETOOTH      31
+#define AF_IUCV           32
+#define AF_RXRPC          33
+#define AF_ISDN           34
+#define AF_PHONET         35
+#define AF_IEEE802154     36
+#define AF_CAIF           37
+#define AF_ALG            38
+#define AF_NFC            39
+#define AF_VSOCK          40
+#define AF_KCM            41
+#define AF_OIPCRTR        42
+#define AF_SMC            43
+#define AF_XDP            44
+#define AF_MCTP           45
 
 #define NETLINK_ROUTE      0
 #define NETLINK_GENERIC   16
 
+#define NETLINK_EXT_ACK         11
+#define NETLINK_GET_STRICT_CHK  12
+
+#define SOCK_DGRAM               1
+#define SOCK_STREAM              2
 #define SOCK_RAW                 3
+#define SOCK_SEQPACKET           5
 #define SOCK_CLOEXEC      02000000
+
+#define SOL_SOCKET               1
+#define SOL_NETLINK            270
+
+#define SO_SNDBUF                7
+#define SO_RCVBUF                8
+#define SO_ACCEPTCONN           30
 
 #define ARPHRD_NETROM     0
 
@@ -128,6 +189,11 @@ struct ifinfomsg {
 #define RTM_DELROUTE  24
 #define RTM_GETROUTE  25
 
+#define NLMSG_NOOP               1
+#define NLMSG_ERROR              2
+#define NLMSG_DONE               3
+#define NLMSG_OVERRUN            4
+
 #define NLM_F_REQUEST         0x01
 #define NLM_F_MULTI           0x02
 #define NLM_F_ACK             0x04
@@ -136,6 +202,7 @@ struct ifinfomsg {
 #define NLM_F_DUMP_FILTERED   0x20
 #define NLM_F_ROOT           0x100
 #define NLM_F_MATCH          0x200
+#define NLM_F_DUMP           (NLM_F_ROOT | NLM_F_MATCH)
 #define NLM_F_ATOMIC         0x400
 #define NLM_F_REPLACE        0x100
 #define NLM_F_EXCL           0x200
@@ -144,6 +211,20 @@ struct ifinfomsg {
 #define NLM_F_NONREC         0x100
 #define NLM_F_BULK           0x200
 #define NLM_F_CAPPED         0x100
+
+#define IFA_ADDRESS           1
+#define IFA_LOCAL             2
+#define IFA_LABEL             3
+#define IFA_BROADCAST         4
+#define IFA_ANYCAST           5
+#define IFA_CACHEINFO         6
+#define IFA_MULTICAST         7
+#define IFA_FLAGS             8
+#define IFA_RT_PRIORITY       9
+#define IFA_TARGET_NETNSID   10
+#define IFA_PROTO            11
+
+#define IFF_UP                1
 
 #define IFLA_ADDRESS          1
 #define IFLA_BROADCAST        2
@@ -182,15 +263,24 @@ struct ifinfomsg {
 
 #define IFNAMSIZ             15
 
+#define SIOCGIFINDEX     0x8933
+
+#define RT_SCOPE_UNIVERSE     0
+
 #ifdef __x86_64__
 # define SYS_WRITE          1
 # define SYS_OPEN           2
 # define SYS_CLOSE          3
+# define SYS_IOCTL         16
+# define SYS_GETPID        39
 # define SYS_SENDFILE      40
 # define SYS_SOCKET        41
 # define SYS_SENDMSG       46
 # define SYS_RECVMSG       47
 # define SYS_BIND          49
+# define SYS_GETSOCKNAME   51
+# define SYS_SETSOCKOPT    54
+# define SYS_GETSOCKOPT    55
 # define SYS_CLONE         56
 # define SYS_FORK          57
 # define SYS_EXECVE        59
@@ -204,6 +294,7 @@ struct ifinfomsg {
 # define SYS_CHROOT       161
 # define SYS_MOUNT        165
 # define SYS_UMOUNT2      166
+# define SYS_TIME         201
 # define SYS_UNSHARE      272
 # define SYS_GETRANDOM    318
 # define SYS_FSOPEN       430
@@ -280,6 +371,23 @@ static inline inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2,
 
 #define FSCONFIG_CMD_CREATE   6
 
+struct ifmap {
+	// copied from musl libc
+	unsigned long int mem_start;
+	unsigned long int mem_end;
+	unsigned short int base_addr;
+	unsigned char irq;
+	unsigned char dma;
+	unsigned char port;
+};
+
+struct ifreq {
+	char ifr_name[IFNAMSIZ+1];
+	union {
+		int ifr_ifindex;
+	};
+};
+
 
 static inline ssize_t write(int fd, const char *data, size_t n) {
 	return syscall3(SYS_WRITE, fd, (size_t)data, n);
@@ -302,6 +410,9 @@ static inline int sendmsg(int fd, const struct msghdr *msg, int flags) {
 static inline int recvmsg(int fd, struct msghdr *msg, int flags) {
 	return syscall3(SYS_RECVMSG, fd, (size_t)msg, flags);
 }
+static inline pid_t getpid(void) {
+	return syscall0(SYS_GETPID);
+}
 static inline ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 	return syscall4(SYS_SENDFILE, out_fd, in_fd, (size_t)offset, count);
 }
@@ -313,6 +424,15 @@ static inline void exit(int status) {
 }
 static inline int chroot(const char *path) {
 	return syscall1(SYS_CHROOT, (size_t)path);
+}
+static inline int getsockname(int fd, struct sockaddr *addr, socklen_t *optlen) {
+	return syscall3(SYS_GETSOCKNAME, fd, (size_t)addr, (size_t)optlen);
+}
+static inline int setsockopt(int fd, int level, int optname, void *optval, socklen_t optlen) {
+	return syscall5(SYS_SETSOCKOPT, fd, level, optname, (size_t)optval, optlen);
+}
+static inline int getsockopt(int fd, int level, int optname, void *optval, socklen_t *optlen) {
+	return syscall5(SYS_GETSOCKOPT, fd, level, optname, (size_t)optval, (size_t)optlen);
 }
 static inline int clone(typeof(int (void*)) fn, void *stack, int flags, void *arg) {
 	return syscall4(SYS_CLONE, (size_t)fn, (size_t)stack, flags, (size_t)arg);
@@ -366,6 +486,14 @@ static inline int fsmount(int fsfd, unsigned int flags, unsigned int attr_flags)
 static inline ssize_t getrandom(void *buf, size_t size, int flags) {
 	return syscall3(SYS_GETRANDOM, (size_t)buf, size, flags);
 }
+// behold the most fucked interface on the planet
+// I will not attempt to replicate it accurately
+static inline int ioctl(int fd, int request, size_t arg) {
+	return syscall3(SYS_IOCTL, fd, request, arg);
+}
+static inline time_t time(time_t *t) {
+	return syscall1(SYS_TIME, (size_t)t);
+}
 
 static inline size_t strlen(const char *s) {
 	const char *e = s;
@@ -401,6 +529,31 @@ static inline void *strcpy(char *dst, const char *src) {
 	return memcpy(dst, src, strlen(src) + 1);
 }
 
+static inline void *strncpy(char *dst, const char *src, size_t n) {
+	size_t x;
+
+	x = strlen(src);
+	return memcpy(dst, src, x < n ? x : n);
+}
+
 static inline void *strcat(char *dst, const char *src) {
 	return strcpy(dst + strlen(dst), src);
+}
+
+static unsigned int if_nametoindex(const char *name) {
+	// partly copied from musl libc
+	struct ifreq ifr;
+	int fd, r;
+	size_t namelen;
+
+	namelen = strlen(name);
+	if (namelen > IFNAMSIZ)
+		return 0;
+	strcpy(ifr.ifr_name, name);
+	fd = socket(AF_UNIX, SOCK_DGRAM|SOCK_CLOEXEC, 0);
+	if (fd < 0)
+		return 0;
+	r = ioctl(fd, SIOCGIFINDEX, (size_t)&ifr);
+	close(fd);
+	return r < 0 ? 0 : ifr.ifr_ifindex;
 }
