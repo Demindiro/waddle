@@ -1,11 +1,14 @@
 #pragma once
 
-#include <stdint.h>       // SIZE_MAX
-#include <sys/types.h>    // size_t, ssize_t
+#define inline __inline
+#define asm __asm__
 
 #define NULL       ((void *)0)
 #define PATH_MAX   4096
 
+#ifdef __x86_64__
+typedef   signed long ssize_t;
+typedef unsigned long  size_t;
 typedef   signed char      s8;
 typedef   signed short     s16;
 typedef   signed int       s32;
@@ -14,20 +17,23 @@ typedef unsigned char      u8;
 typedef unsigned short     u16;
 typedef unsigned int       u32;
 typedef unsigned long long u64;
+# define SIZE_MAX (~(size_t)0)
+#else
+# error "unsupported architecture"
+#endif
+
 typedef u32 socklen_t;
 typedef u16 sa_family_t;
 typedef int pid_t;
-#if 0
+typedef u64 time_t;
 typedef u64 time64_t;
 typedef s32 suseconds_t;
-#endif
+typedef u64 off_t;
 
-#if 0
 struct timeval {
 	time64_t     tv_sec;
 	suseconds_t  tv_usec;
 };
-#endif
 
 struct rusage {
 	struct timeval  ru_utime;
@@ -74,7 +80,7 @@ struct sockaddr_nl {
 	u32          nl_groups;
 };
 
-// https://docs.kernel.org/userspace-api/netlink/intro.html
+/* https://docs.kernel.org/userspace-api/netlink/intro.html */
 struct nlmsghdr {
       u32   nlmsg_len;      /* Length of message including headers */
       u16   nlmsg_type;     /* Generic Netlink Family (subsystem) ID */
@@ -372,7 +378,7 @@ static inline inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2,
 #define FSCONFIG_CMD_CREATE   6
 
 struct ifmap {
-	// copied from musl libc
+	/* copied from musl libc */
 	unsigned long int mem_start;
 	unsigned long int mem_end;
 	unsigned short int base_addr;
@@ -419,8 +425,9 @@ static inline ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t coun
 static inline int fork(void) {
 	return syscall0(SYS_FORK);
 }
-static inline void exit(int status) {
+_Noreturn static inline void exit(int status) {
 	syscall1(SYS_EXIT, status);
+	__builtin_unreachable();
 }
 static inline int chroot(const char *path) {
 	return syscall1(SYS_CHROOT, (size_t)path);
@@ -434,7 +441,7 @@ static inline int setsockopt(int fd, int level, int optname, void *optval, sockl
 static inline int getsockopt(int fd, int level, int optname, void *optval, socklen_t *optlen) {
 	return syscall5(SYS_GETSOCKOPT, fd, level, optname, (size_t)optval, (size_t)optlen);
 }
-static inline int clone(typeof(int (void*)) fn, void *stack, int flags, void *arg) {
+static inline int clone(int fn(void*), void *stack, int flags, void *arg) {
 	return syscall4(SYS_CLONE, (size_t)fn, (size_t)stack, flags, (size_t)arg);
 }
 static inline int execve(const char *path, char *const *argv, char *const *envp) {
@@ -486,8 +493,8 @@ static inline int fsmount(int fsfd, unsigned int flags, unsigned int attr_flags)
 static inline ssize_t getrandom(void *buf, size_t size, int flags) {
 	return syscall3(SYS_GETRANDOM, (size_t)buf, size, flags);
 }
-// behold the most fucked interface on the planet
-// I will not attempt to replicate it accurately
+/* behold the most fucked interface on the planet */
+/* I will not attempt to replicate it accurately  */
 static inline int ioctl(int fd, int request, size_t arg) {
 	return syscall3(SYS_IOCTL, fd, request, arg);
 }
@@ -540,20 +547,6 @@ static inline void *strcat(char *dst, const char *src) {
 	return strcpy(dst + strlen(dst), src);
 }
 
-static unsigned int if_nametoindex(const char *name) {
-	// partly copied from musl libc
-	struct ifreq ifr;
-	int fd, r;
-	size_t namelen;
-
-	namelen = strlen(name);
-	if (namelen > IFNAMSIZ)
-		return 0;
-	strcpy(ifr.ifr_name, name);
-	fd = socket(AF_UNIX, SOCK_DGRAM|SOCK_CLOEXEC, 0);
-	if (fd < 0)
-		return 0;
-	r = ioctl(fd, SIOCGIFINDEX, (size_t)&ifr);
-	close(fd);
-	return r < 0 ? 0 : ifr.ifr_ifindex;
+static inline u32 htobe32(u32 x) {
+	return (x << 24) | ((x << 16) & 0xff0000) | ((x << 8) & 0xff00) | (x & 0xff);
 }

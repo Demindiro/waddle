@@ -77,8 +77,7 @@ static int apply_bind_mounts(struct config *conf) {
 
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
-	struct bind_mount *bind_mount;
-	int ret, fd;
+	int ret;
 
 	if (parse_argc(argc, argv, &conf) < 0)
 		return 1;
@@ -102,7 +101,8 @@ int main(int argc, char **argv, char **environ) {
 	if (ret < 0)
 		die("unshare");
 
-	// create directory for putting mounts inside
+	/* create directory for putting mounts inside
+	 */
 	ret = mkdir("/tmp/waddle-newns", 0700);
 	if (ret < 0 && ret != -EEXIST)
 		die("mkdir");
@@ -112,8 +112,9 @@ int main(int argc, char **argv, char **environ) {
 	if (write_file_str("/proc/self/uid_map", "0 1002 1") < 0)
 		die("write /proc/self/uid_map");
 
-	// necessary to write gid_map
-	// https://unix.stackexchange.com/a/692194
+	/* necessary to write gid_map
+	 * https://unix.stackexchange.com/a/692194
+	 */
 	if (write_file_str("/proc/self/setgroups", "deny") < 0)
 		die("write /proc/self/setgroups");
 
@@ -126,8 +127,9 @@ int main(int argc, char **argv, char **environ) {
 	if (mount("none", "/", NULL, MS_REC|MS_PRIVATE, NULL) < 0)
 		die("remount /");
 
-	// fork to enter new PID namespace properly
-	// also necessary to be able to mount the super-ultra-turbo-magic proc FS
+	/* fork to enter new PID namespace properly
+	 * also necessary to be able to mount the super-ultra-turbo-magic proc FS
+	 */
 	ret = fork();
 	if (ret < 0)
 		die("fork");
@@ -139,9 +141,10 @@ int main(int argc, char **argv, char **environ) {
 	if (chdir("/") < 0)
 		die("chdir /");
 
-	// do not fucking change the location of this code
-	// change it just a bit and EPERM EPERM EPERM EPERM
-	// I'm losing my goddamn mind
+	/* do not fucking change the location of this code
+	 * change it just a bit and EPERM EPERM EPERM EPERM
+	 * I'm losing my goddamn mind
+	 */
 	if (conf.flags & CONFIG_FLAG_MOUNT_PROC) {
 		if (mkdir("/proc", 0700) < 0)
 			die("mkdir /proc");
