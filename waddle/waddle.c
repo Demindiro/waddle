@@ -74,7 +74,7 @@ static void mkdir_rec(const char *path) {
 			ret = mkdir(buf, 0700);
 			if (ret < 0 && ret != -EEXIST) {
 				strcpy(buf, "mkdir_rec");
-				strcat(buf, path);
+				safe_strcat(buf, sizeof buf, path);
 				die(buf);
 			}
 			if (c == 0)
@@ -132,11 +132,11 @@ int main(int argc, char **argv, char **environ) {
 		mkdir_rec(conf.overlay_dir);
 		mkdir_rec(conf.overlay_workdir);
 		strcpy(buf, "lowerdir=");
-		strcat(buf, conf.base_dir);
-		strcat(buf, ",upperdir=");
-		strcat(buf, conf.overlay_dir);
-		strcat(buf, ",workdir=");
-		strcat(buf, conf.overlay_workdir);
+		safe_strcat(buf, sizeof buf, conf.base_dir);
+		safe_strcat(buf, sizeof buf, ",upperdir=");
+		safe_strcat(buf, sizeof buf, conf.overlay_dir);
+		safe_strcat(buf, sizeof buf, ",workdir=");
+		safe_strcat(buf, sizeof buf, conf.overlay_workdir);
 		if (mount("", PREP_DIR, "overlay", 0, buf) < 0)
 			die("mount overlay");
 	} else {
