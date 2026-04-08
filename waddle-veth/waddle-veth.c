@@ -15,7 +15,6 @@ static void usage(const char *procname) {
 
 static void generate_name(char out[16]) {
 	size_t n;
-	ssize_t ret;
 
 	// "If the urandom source has been initialized, reads of up to 256 bytes
 	// will always return as many bytes as requested and will not be interrupted
@@ -93,111 +92,129 @@ static void veth_linkinfo(struct nlmsghdr *msg, const char *kind, const char *pe
 	nla_end(msg, x);
 }
 
-int main(int argc, char **argv, char **environ) {
-	int fd, fd2;
-	ssize_t ret;
+static int netlink_connect(void) {
 	struct sockaddr_nl addr;
-	struct msghdr msg;
+	int fd;
+
+	fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
+	if (fd < 0)
+		die("socket AF_NETLINK, NETLINK_ROUTE");
+	addr.nl_family = AF_NETLINK;
+	addr.nl_pid = 0;
+	addr.nl_groups = 0;
+	if (bind(fd, (const struct sockaddr *)&addr, sizeof addr) < 0)
+		die("bind AF_NETLINK");
+	return fd;
+}
+
+static void netlink_send(int fd, const struct nlmsghdr *nlmsg) {
+	struct sockaddr_nl addr;
 	struct iovec iov;
+	struct msghdr msg;
+	ssize_t ret;
+
+	addr.nl_family = AF_NETLINK;
+	addr.nl_pid = 0;
+	addr.nl_groups = 0;
+	iov.iov_base = (void *)nlmsg;
+	iov.iov_len  = nlmsg->nlmsg_len;
+	msg.msg_name = &addr;
+	msg.msg_namelen = sizeof addr;
+	msg.msg_iov = &iov;
+	msg.msg_iovlen = 1;
+	msg.msg_controllen = 0;
+	msg.msg_flags = 0;
+	ret = sendmsg(fd, &msg, 0);
+	if (ret < 0)
+		die("sendmsg");
+}
+
+static void netlink_recv(int fd, struct nlmsghdr *nlmsg, size_t nlmsg_len) {
+	struct sockaddr_nl addr;
+	struct iovec iov;
+	struct msghdr msg;
+	ssize_t ret;
+
+	iov.iov_base = nlmsg;
+	iov.iov_len  = nlmsg_len;
+	msg.msg_name = &addr;
+	msg.msg_namelen = sizeof addr;
+	msg.msg_iov = &iov;
+	msg.msg_iovlen = 1;
+	msg.msg_controllen = 0;
+	msg.msg_flags = 0;
+	ret = recvmsg(fd, &msg, 0);
+	if (ret < 0)
+		die("recvmsg");
+}
+
+static void rtm_create_veth(int fd, const char *ifname_a, const char *ifname_b) {
 	struct {
 		struct nlmsghdr   hdr;
-		struct nlattr     nla[32];
+		char              data[200];
 	} nlmsg;
-	char ifname[32];
 	struct ifinfomsg ifi;
-	struct ifaddrmsg ifa;
+
+	nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
+	nlmsg.hdr.nlmsg_type = RTM_NEWLINK;
+	nlmsg.hdr.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK | NLM_F_EXCL | NLM_F_CREATE;
+	nlmsg.hdr.nlmsg_seq = 0;
+	nlmsg.hdr.nlmsg_pid = 0;
+
+	memset(&ifi, 0, sizeof ifi);
+	ifi.ifi_flags = IFF_UP;
+	nlmsg_append(&nlmsg.hdr, &ifi, sizeof ifi);
+
+	ifla_ifname(&nlmsg.hdr, ifname_a);
+	veth_linkinfo(&nlmsg.hdr, "veth", ifname_b, getpid());
+
+	netlink_send(fd, &nlmsg.hdr);
+	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);
+}
+
+static void rtm_link_up(int fd, const char *ifname) {
+	struct {
+		struct nlmsghdr   hdr;
+		char              data[200];
+	} nlmsg;
+	struct ifinfomsg ifi;
+
+	nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
+	nlmsg.hdr.nlmsg_type = RTM_SETLINK;
+	nlmsg.hdr.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK;
+	nlmsg.hdr.nlmsg_seq = 0;
+	nlmsg.hdr.nlmsg_pid = 0;
+
+	ifi.ifi_family = 0;
+	ifi.ifi_type   = 0;
+	ifi.ifi_index  = if_nametoindex(ifname);
+	ifi.ifi_flags  = IFF_UP;
+	ifi.ifi_change = IFF_UP;
+	nlmsg_append(&nlmsg.hdr, &ifi, sizeof ifi);
+
+	netlink_send(fd, &nlmsg.hdr);
+	netlink_recv(fd, &nlmsg.hdr, sizeof nlmsg);
+}
+
+int main(int argc, char **argv, char **environ) {
+	int fd, fd2;
+	char ifname[16];
 
 	if (argc < 3 || !streq(argv[1], "--"))
 		usage(argv[0]);
 
 	argc -= 2, argv += 2;
 
-	fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
-	if (fd < 0)
-		die("socket AF_NETLINK, NETLINK_ROUTE");
-
-	{
-		addr.nl_family = AF_NETLINK;
-		addr.nl_pid = 0;
-		addr.nl_groups = 0;
-	}
-
-	if (bind(fd, (const struct sockaddr *)&addr, sizeof addr) < 0)
-		die("bind AF_NETLINK");
+	fd = netlink_connect();
 
 	if (unshare(CLONE_NEWNET) < 0)
 		die("unshare CLONE_NEWNET");
 
-	fd2 = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
-	if (fd2 < 0)
-		die("socket AF_NETLINK, NETLINK_ROUTE");
-	if (bind(fd2, (const struct sockaddr *)&addr, sizeof addr) < 0)
-		die("bind AF_NETLINK");
+	fd2 = netlink_connect();
 
 	generate_name(ifname);
-
-	{
-		msg.msg_name = &addr;
-		msg.msg_namelen = sizeof addr;
-		msg.msg_iov = &iov;
-		msg.msg_iovlen = 1;
-		msg.msg_controllen = 0;
-		msg.msg_flags = 0;
-	}
-
-	{
-		nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
-		nlmsg.hdr.nlmsg_type = RTM_NEWLINK;
-		nlmsg.hdr.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK | NLM_F_EXCL | NLM_F_CREATE;
-		nlmsg.hdr.nlmsg_seq = time(NULL);
-		nlmsg.hdr.nlmsg_pid = 0;
-
-		memset(&ifi, 0, sizeof ifi);
-		ifi.ifi_flags = IFF_UP;
-		nlmsg_append(&nlmsg.hdr, &ifi, sizeof ifi);
-
-		ifla_ifname(&nlmsg.hdr, ifname);
-		veth_linkinfo(&nlmsg.hdr, "veth", IFNAME, getpid());
-
-		iov.iov_base = &nlmsg;
-		iov.iov_len  = nlmsg.hdr.nlmsg_len;
-
-		ret = sendmsg(fd, &msg, 0);
-	}
-
-	{
-		iov.iov_base = &nlmsg;
-		iov.iov_len  = sizeof nlmsg;
-
-		ret = recvmsg(fd, &msg, 0);
-	}
-
-	{
-		nlmsg.hdr.nlmsg_len = sizeof(nlmsg.hdr);
-		nlmsg.hdr.nlmsg_type = RTM_SETLINK;
-		nlmsg.hdr.nlmsg_flags = NLM_F_REQUEST | NLM_F_ACK;
-		nlmsg.hdr.nlmsg_seq = time(NULL);
-		nlmsg.hdr.nlmsg_pid = 0;
-
-		ifi.ifi_family = 0;
-		ifi.ifi_type   = 0;
-		ifi.ifi_index  = if_nametoindex(IFNAME);
-		ifi.ifi_flags  = IFF_UP;
-		ifi.ifi_change = IFF_UP;
-		nlmsg_append(&nlmsg.hdr, &ifi, sizeof ifi);
-
-		iov.iov_base = &nlmsg;
-		iov.iov_len  = nlmsg.hdr.nlmsg_len;
-
-		ret = sendmsg(fd2, &msg, 0);
-	}
-
-	{
-		iov.iov_base = &nlmsg;
-		iov.iov_len  = sizeof nlmsg;
-
-		ret = recvmsg(fd2, &msg, 0);
-	}
+	rtm_create_veth(fd, ifname, IFNAME);
+	rtm_link_up(fd2, IFNAME);
 
 	execve(argv[0], argv, environ);
 	die("execve");
