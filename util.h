@@ -36,3 +36,21 @@ static inline void safe_strcat(char *buf, size_t buflen, const char *src) {
 		die("safe_strcat");
 	memcpy(buf + x, src, y + 1);
 }
+
+static inline u16 parse_u16(const char *s) {
+	u32 x = 0;
+	char c;
+
+	do {
+		c = *s;
+		if (c == 0)
+			die("parse_u16 empty str");
+		s++;
+		if (c < '0' || '9' < c)
+			die("parse_u16 invalid digit");
+		x = (x * 10) + (c - '0');
+		if (x >= (1U << 16))
+			die("parse_u16 overflow");
+	} while (*s);
+	return x;
+}

@@ -40,4 +40,6 @@ exec env -i PATH=/bin ./bin/waddle \
 	--base $dir \
 	--overlay $overlay $overlay_work \
 	--bind /dev /dev \
+	--uid 1234 \
+	--gid 5678 \
 	-- /bin/sh

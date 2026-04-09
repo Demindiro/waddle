@@ -15,6 +15,8 @@ struct config {
 	char *overlay_dir;
 	char *overlay_workdir;
 	char **child_argv;
+	char *uid;
+	char *gid;
 	int child_argc;
 	int num_bind_mounts;
 	int flags;
@@ -33,6 +35,8 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 	char **end = argv + argc, *a;
 
 	memset(conf, 0, sizeof(conf));
+	conf->uid = "0";
+	conf->gid = "0";
 	++argv;
 	while (argv != end) {
 		a = *argv++;
@@ -64,6 +68,19 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 				die("--overlay already specified");
 			conf->overlay_dir = *argv++;
 			conf->overlay_workdir = *argv++;
+		} else if (streq(a, "--uid")) {
+			if (end - argv < 1)
+				die("--uid <num>");
+			/* validate but don't use the result,
+			 * since we need a string anyway */
+			parse_u16(*argv);
+			conf->uid = *argv++;
+		} else if (streq(a, "--gid")) {
+			if (end - argv < 1)
+				die("--gid <num>");
+			/* ditto */
+			parse_u16(*argv);
+			conf->gid = *argv++;
 		} else {
 			die("argument");
 		}
@@ -145,7 +162,9 @@ int main(int argc, char **argv, char **environ) {
 	if (ret < 0)
 		die("unshare");
 
-	if (write_file_str("/proc/self/uid_map", "0 1002 1") < 0)
+	strcpy(buf, conf.uid);
+	safe_strcat(buf, sizeof buf, " 1002 1");
+	if (write_file_str("/proc/self/uid_map", buf) < 0)
 		die("write /proc/self/uid_map");
 
 	/* necessary to write gid_map
@@ -154,7 +173,9 @@ int main(int argc, char **argv, char **environ) {
 	if (write_file_str("/proc/self/setgroups", "deny") < 0)
 		die("write /proc/self/setgroups");
 
-	if (write_file_str("/proc/self/gid_map", "0 998 1") < 0)
+	strcpy(buf, conf.gid);
+	safe_strcat(buf, sizeof buf, " 998 1");
+	if (write_file_str("/proc/self/gid_map", buf) < 0)
 		die("write /proc/self/gid_map");
 
 	mkdir_rec(PREP_DIR);
