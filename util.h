@@ -26,3 +26,13 @@ _Noreturn static void die(const char *msg) {
 	write_str(2, " failed\n");
 	exit(1);
 }
+
+static inline void safe_strcat(char *buf, size_t buflen, const char *src) {
+	size_t x, y;
+
+	x = strlen(buf);
+	y = strlen(src);
+	if (buflen - x < y + 1)
+		die("safe_strcat");
+	memcpy(buf + x, src, y + 1);
+}

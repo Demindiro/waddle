@@ -2,17 +2,21 @@
 
 #set -e
 
-bins="sh ls cat gcc mkdir rmdir id ping env ip curl"
+bins="sh ls cat gcc mkdir rmdir id ping env ip curl df"
 dir=/tmp/waddle-demo
+overlay=/tmp/waddle-demo-overlay
+overlay_work=/tmp/waddle-demo-overlay-work
 
 bins="`which $bins`"
 libs="`libtree -pv $bins | grep runpath | rev | cut -d ' ' -f 2 | rev | sort | uniq`"
 
 ./build.sh || exit
 
-rm -rf $dir
+rm -rf $dir $overlay $overlay_work
 
 mkdir -p $dir/bin $dir/lib $dir/etc
+
+mkdir -p $overlay $overlay_work # TODO
 
 cp $bins $dir/bin
 cp $libs $dir/lib
@@ -33,7 +37,7 @@ cp /etc/protocols $dir/etc/protocols
 exec env -i PATH=/bin ./bin/waddle \
 	--net \
 	--mount-proc \
-	--bind-ro /bin $dir/bin \
-	--bind-ro /lib $dir/lib \
-	--bind-ro /etc $dir/etc \
+	--base $dir \
+	--overlay $overlay $overlay_work \
+	--bind /dev /dev \
 	-- /bin/sh
