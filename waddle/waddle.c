@@ -1,9 +1,16 @@
 #include "../sys.h"
 #include "../util.h"
 
-#define PREP_DIR     "/tmp/waddle-newns"
+#define PREP_DIR         "/tmp/waddle-newns"
+#define MAX_BIND_MOUNTS  100
+
+struct bind_mount {
+	char *source;
+	char *target;
+};
 
 struct config {
+	struct bind_mount bind_mounts[MAX_BIND_MOUNTS];
 	char *base_dir;
 	char *overlay_dir;
 	char *overlay_workdir;
@@ -32,7 +39,15 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 		if (streq(a, "--")) {
 			break;
 		}
-		if (streq(a, "--net")) {
+		if (streq(a, "--bind")) {
+			if (conf->num_bind_mounts >= MAX_BIND_MOUNTS)
+				die("too many --bind");
+			if (end - argv < 2)
+				die("--bind <target> <source>");
+			conf->bind_mounts[conf->num_bind_mounts].target = *argv++;
+			conf->bind_mounts[conf->num_bind_mounts].source = *argv++;
+			conf->num_bind_mounts++;
+		} else if (streq(a, "--net")) {
 			conf->flags |= CONFIG_FLAG_NET;
 		} else if (streq(a, "--mount-proc")) {
 			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
@@ -85,6 +100,22 @@ static void mkdir_rec(const char *path) {
 	}
 }
 
+static void apply_bind_mounts(const struct config *conf) {
+	const struct bind_mount *x, *end;
+	char target[4096];
+
+	x = conf->bind_mounts;
+	end = x + conf->num_bind_mounts;
+	while (x != end) {
+		strcpy(target, PREP_DIR);
+		safe_strcat(target, sizeof target, x->target);
+		mkdir_rec(target);
+		if (mount(x->source, target, "", MS_BIND|MS_REC, NULL) < 0)
+			die("bind mount");
+		x++;
+	}
+}
+
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	int ret;
@@ -101,7 +132,7 @@ int main(int argc, char **argv, char **environ) {
 		( CLONE_FS
 		| CLONE_FILES
 		| CLONE_NEWCGROUP
-		| CLONE_NEWIPC
+		/*| CLONE_NEWIPC*/
 		| CLONE_NEWNS
 		| CLONE_NEWPID
 		| CLONE_NEWTIME
@@ -143,6 +174,8 @@ int main(int argc, char **argv, char **environ) {
 		if (mount(conf.base_dir, PREP_DIR, "", MS_BIND|MS_REC, NULL) < 0)
 			die("mount base");
 	}
+
+	apply_bind_mounts(&conf);
 
 	mkdir_rec(PREP_DIR "/root");
 

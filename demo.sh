@@ -2,7 +2,7 @@
 
 #set -e
 
-bins="sh ls cat gcc mkdir rmdir id ping env ip curl"
+bins="sh ls cat gcc mkdir rmdir id ping env ip curl df"
 dir=/tmp/waddle-demo
 overlay=/tmp/waddle-demo-overlay
 overlay_work=/tmp/waddle-demo-overlay-work
@@ -39,4 +39,5 @@ exec env -i PATH=/bin ./bin/waddle \
 	--mount-proc \
 	--base $dir \
 	--overlay $overlay $overlay_work \
+	--bind /dev /dev \
 	-- /bin/sh
