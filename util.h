@@ -54,3 +54,15 @@ static inline u16 parse_u16(const char *s) {
 	} while (*s);
 	return x;
 }
+
+static inline char *fmt_u64(char buf[32], u64 x) {
+	char *p;
+
+	p = buf + 32;
+	*--p = 0;
+	do {
+		*--p = '0' + (x % 10);
+		x /= 10;
+	} while (x);
+	return p;
+}

@@ -25,6 +25,8 @@ typedef unsigned long long u64;
 typedef u32 socklen_t;
 typedef u16 sa_family_t;
 typedef int pid_t;
+typedef int uid_t;
+typedef int gid_t;
 typedef u64 time_t;
 typedef u64 time64_t;
 typedef s32 suseconds_t;
@@ -294,6 +296,8 @@ struct ifaddrmsg {
 # define SYS_WAIT4         61
 # define SYS_CHDIR         80
 # define SYS_MKDIR         83
+# define SYS_GETUID       102
+# define SYS_GETGID       104
 # define SYS_GETPPID      110
 # define SYS_PIVOT_ROOT   155
 # define SYS_PRCTL        157
@@ -418,6 +422,12 @@ static inline int recvmsg(int fd, struct msghdr *msg, int flags) {
 }
 static inline pid_t getpid(void) {
 	return syscall0(SYS_GETPID);
+}
+static inline uid_t getuid(void) {
+	return syscall0(SYS_GETUID);
+}
+static inline gid_t getgid(void) {
+	return syscall0(SYS_GETGID);
 }
 static inline ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 	return syscall4(SYS_SENDFILE, out_fd, in_fd, (size_t)offset, count);

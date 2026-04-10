@@ -133,10 +133,26 @@ static void apply_bind_mounts(const struct config *conf) {
 	}
 }
 
+static void write_proc_self_id_map(const char *path, const char *target_id, u32 source_id) {
+	char buf[64], fmt_buf[32];
+
+	strcpy(buf, target_id);
+	safe_strcat(buf, sizeof buf, " ");
+	safe_strcat(buf, sizeof buf, fmt_u64(fmt_buf, source_id));
+	safe_strcat(buf, sizeof buf, " 1");
+	if (write_file_str(path, buf) < 0) {
+		strcpy(buf, "write ");
+		safe_strcat(buf, sizeof buf, path);
+		die(buf);
+	}
+}
+
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	int ret;
 	char buf[4096];
+	uid_t uid;
+	gid_t gid;
 
 	if (parse_argc(argc, argv, &conf) < 0)
 		return 1;
@@ -144,6 +160,9 @@ int main(int argc, char **argv, char **environ) {
 		die("--base <dir> is required");
 	if (conf.child_argc < 1)
 		die("expect executable path and arguments");
+
+	uid = getuid();
+	gid = getgid();
 
 	ret = unshare
 		( CLONE_FS
@@ -162,21 +181,14 @@ int main(int argc, char **argv, char **environ) {
 	if (ret < 0)
 		die("unshare");
 
-	strcpy(buf, conf.uid);
-	safe_strcat(buf, sizeof buf, " 1002 1");
-	if (write_file_str("/proc/self/uid_map", buf) < 0)
-		die("write /proc/self/uid_map");
-
 	/* necessary to write gid_map
 	 * https://unix.stackexchange.com/a/692194
 	 */
 	if (write_file_str("/proc/self/setgroups", "deny") < 0)
 		die("write /proc/self/setgroups");
 
-	strcpy(buf, conf.gid);
-	safe_strcat(buf, sizeof buf, " 998 1");
-	if (write_file_str("/proc/self/gid_map", buf) < 0)
-		die("write /proc/self/gid_map");
+	write_proc_self_id_map("/proc/self/uid_map", conf.uid, uid);
+	write_proc_self_id_map("/proc/self/gid_map", conf.gid, gid);
 
 	mkdir_rec(PREP_DIR);
 
