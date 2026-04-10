@@ -4,7 +4,7 @@ Waddle is a very minimal set of programs to create isolated environments on Linu
 
 It is a specialized tool intended for building programs and running certain finnicky software.
 If you have usecases that aren't fulfilled by this tool, consider modifying it to suit your needs.
-It is licensed under the CC0 for this purpose.
+It is licensed under the 0BSD for this purpose.
 
 ## Requirements
 
