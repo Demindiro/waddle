@@ -18,6 +18,7 @@ struct config {
 	char **child_argv;
 	char *uid;
 	char *gid;
+	char *cwd;
 	int child_argc;
 	int num_bind_mounts;
 	int flags;
@@ -50,6 +51,7 @@ static void usage(const char *progname, int is_err) {
 		"  --net                      allow network access\n"
 		"  --uid <uid>                set mapped UID (default 0, max 65535)\n"
 		"  --gid <gid>                set mapped GID (default 0, max 65535)\n"
+		"  --cwd <dir>                change work directory before running command\n"
 	);
 	exit(is_err ? 1 : 0);
 }
@@ -108,6 +110,10 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 			/* ditto */
 			parse_u16(*argv);
 			conf->gid = *argv++;
+		} else if (streq(a, "--cwd")) {
+			if (end - argv < 1)
+				die("--cwd <dir>");
+			conf->cwd = *argv++;
 		} else {
 			usage(progname, 1);
 		}
@@ -263,6 +269,14 @@ int main(int argc, char **argv, char **environ) {
 
 	if (umount2("/root", MNT_DETACH) < 0)
 		die("umount /root");
+
+	/* chdir to user directory after umounting root to avoid confusion
+	 * and accidental escapes */
+	if (conf.cwd && chdir(conf.cwd) < 0) {
+		strcpy(buf, "chdir ");
+		safe_strcat(buf, sizeof buf, conf.cwd);
+		die(buf);
+	}
 
 	execve(conf.child_argv[0], conf.child_argv, environ);
 	die("exec");
