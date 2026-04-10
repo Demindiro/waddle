@@ -275,6 +275,8 @@ struct ifaddrmsg {
 
 #define RT_SCOPE_UNIVERSE     0
 
+#define PR_SET_NAME          15
+
 #ifdef __x86_64__
 # define SYS_WRITE          1
 # define SYS_OPEN           2
@@ -434,6 +436,18 @@ static inline ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t coun
 }
 static inline int fork(void) {
 	return syscall0(SYS_FORK);
+}
+static inline int prctl1(int option, size_t a0) {
+	return syscall2(SYS_PRCTL, option, a0);
+}
+static inline int prctl2(int option, size_t a0, size_t a1) {
+	return syscall3(SYS_PRCTL, option, a0, a1);
+}
+static inline int prctl3(int option, size_t a0, size_t a1, size_t a2) {
+	return syscall4(SYS_PRCTL, option, a0, a1, a2);
+}
+static inline int prctl4(int option, size_t a0, size_t a1, size_t a2, size_t a3) {
+	return syscall5(SYS_PRCTL, option, a0, a1, a2, a3);
 }
 _Noreturn static inline void exit(int status) {
 	syscall1(SYS_EXIT, status);

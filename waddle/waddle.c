@@ -26,6 +26,7 @@ struct config {
 
 #define CONFIG_FLAG_MOUNT_PROC   (1 << 0)
 #define CONFIG_FLAG_NET          (1 << 1)
+#define CONFIG_FLAG_NO_INIT      (1 << 2)
 
 static int wait_all_descendants(void) {
 	while (wait4(-1, NULL, 0, NULL) >= 0)
@@ -84,6 +85,8 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 			conf->flags |= CONFIG_FLAG_NET;
 		} else if (streq(a, "--mount-proc")) {
 			conf->flags |= CONFIG_FLAG_MOUNT_PROC;
+		} else if (streq(a, "--no-init")) {
+			conf->flags |= CONFIG_FLAG_NO_INIT;
 		} else if (streq(a, "--base")) {
 			if (end - argv < 1)
 				die("--base <dir>");
@@ -248,9 +251,17 @@ int main(int argc, char **argv, char **environ) {
 	 */
 	ret = fork();
 	if (ret < 0)
-		die("fork");
+		die("fork PID");
 	if (ret != 0)
 		return wait_all_descendants();
+
+	if (!(conf.flags & CONFIG_FLAG_NO_INIT)) {
+		ret = fork();
+		if (ret < 0)
+			die("fork init");
+		if (ret != 0)
+			return wait_all_descendants();
+	}
 
 	if (pivot_root(PREP_DIR, PREP_DIR "/root") < 0)
 		die("pivot_root");
