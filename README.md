@@ -18,3 +18,10 @@ It is licensed under the CC0 for this purpose.
   Requires no privileges whatsoever. Run `waddle --help` for options.
 - `waddle-veth`: experimental program for initializing a network namespace with a `veth` device.
   Requires `cap_net_admin` and `cap_sys_admin`.
+
+## Images
+
+If you want to get started quickly, one of these images is recommended:
+
+- [AlmaLinux 8](https://github.com/AlmaLinux/container-images/blob/f270a33905aee41d6c3d8a68e98815b40ee263c1/default/amd64/almalinux-8-default-amd64.tar.xz)
+- [Alpine](https://alpinelinux.org/downloads/), use "Mini root filesystem".
