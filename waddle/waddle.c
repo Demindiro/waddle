@@ -1,6 +1,7 @@
 #include "../sys.h"
 #include "../util.h"
 
+#define PROGNAME         "waddle"
 #define PREP_DIR         "/tmp/waddle-newns"
 #define MAX_BIND_MOUNTS  100
 
@@ -31,17 +32,43 @@ static int wait_all_descendants(void) {
 	return 0;
 }
 
-static int parse_argc(int argc, char **argv, struct config *conf) {
-	char **end = argv + argc, *a;
+static void usage(const char *progname, int is_err) {
+	int fd;
 
+	fd = is_err ? 2 : 1;
+	progname = progname ? progname : PROGNAME;
+	write_str(fd, "usage: ");
+	write_str(fd, progname);
+	write_str(fd, " --base <target> [options] -- <bin> [args...]\n"
+		"  --help                     this help text\n"
+		"  --base <source>            use directory as root\n"
+		"  --overlay <source> <work>  overlay directory over root\n"
+		"                             <work> must be a directory on the\n"
+		"                             same filesystem\n"
+		"  --bind <target> <source>   bind an arbitrary directory\n"
+		"  --mount-proc               mount proc on /proc\n"
+		"  --net                      allow network access\n"
+		"  --uid <uid>                set mapped UID (default 0, max 65535)\n"
+		"  --gid <gid>                set mapped GID (default 0, max 65535)\n"
+	);
+	exit(is_err ? 1 : 0);
+}
+
+static int parse_argc(int argc, char **argv, struct config *conf) {
+	char **end, *a, *progname;
+
+	end = argv + argc;
+	progname = *argv++;
 	memset(conf, 0, sizeof(conf));
 	conf->uid = "0";
 	conf->gid = "0";
-	++argv;
 	while (argv != end) {
 		a = *argv++;
 		if (streq(a, "--")) {
 			break;
+		}
+		if (streq(a, "-h") || streq(a, "--help")) {
+			usage(progname, 0);
 		}
 		if (streq(a, "--bind")) {
 			if (conf->num_bind_mounts >= MAX_BIND_MOUNTS)
@@ -82,7 +109,7 @@ static int parse_argc(int argc, char **argv, struct config *conf) {
 			parse_u16(*argv);
 			conf->gid = *argv++;
 		} else {
-			die("argument");
+			usage(progname, 1);
 		}
 	}
 	conf->child_argv = argv;
@@ -156,10 +183,8 @@ int main(int argc, char **argv, char **environ) {
 
 	if (parse_argc(argc, argv, &conf) < 0)
 		return 1;
-	if (!conf.base_dir)
-		die("--base <dir> is required");
-	if (conf.child_argc < 1)
-		die("expect executable path and arguments");
+	if (!conf.base_dir || conf.child_argc < 1)
+		usage(*argv, 1);
 
 	uid = getuid();
 	gid = getgid();
