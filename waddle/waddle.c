@@ -53,6 +53,7 @@ static void usage(const char *progname, int is_err) {
 		"  --uid <uid>                set mapped UID (default 0, max 65535)\n"
 		"  --gid <gid>                set mapped GID (default 0, max 65535)\n"
 		"  --cwd <dir>                change work directory before running command\n"
+		"  --no-init                  do not spawn an init process\n"
 	);
 	exit(is_err ? 1 : 0);
 }
