@@ -149,7 +149,7 @@ int main(int argc, char **argv, char **environ) {
 		( CLONE_FS
 		| CLONE_FILES
 		| CLONE_NEWCGROUP
-		/*| CLONE_NEWIPC*/
+		| CLONE_NEWIPC
 		| CLONE_NEWNS
 		| CLONE_NEWPID
 		| CLONE_NEWTIME
