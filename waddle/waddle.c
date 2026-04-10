@@ -43,7 +43,9 @@ static void usage(const char *progname, int is_err) {
 	write_str(fd, progname);
 	write_str(fd, " --base <target> [options] -- <bin> [args...]\n"
 		"  --help                     this help text\n"
-		"  --base <source>            use directory as root\n"
+		"  --base <source>[:...]      use directory as root\n"
+		"                             multiple directories can be specified,\n"
+		"                             separated by a double colon\n"
 		"  --overlay <source> <work>  overlay directory over root\n"
 		"                             <work> must be a directory on the\n"
 		"                             same filesystem\n"
