@@ -312,33 +312,33 @@ struct ifaddrmsg {
 # define SYS_FSOPEN       430
 # define SYS_FSCONFIG     431
 # define SYS_FSMOUNT      432
-static inline inline size_t syscall0(size_t id) {
+static inline size_t syscall0(size_t id) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline inline size_t syscall1(size_t id, size_t a0) {
+static inline size_t syscall1(size_t id, size_t a0) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline inline size_t syscall2(size_t id, size_t a0, size_t a1) {
+static inline size_t syscall2(size_t id, size_t a0, size_t a1) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0), "S"(a1) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline inline size_t syscall3(size_t id, size_t a0, size_t a1, size_t a2) {
+static inline size_t syscall3(size_t id, size_t a0, size_t a1, size_t a2) {
 	size_t ret;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0), "S"(a1), "d"(a2) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline inline size_t syscall4(size_t id, size_t a0, size_t a1, size_t a2, size_t a3) {
+static inline size_t syscall4(size_t id, size_t a0, size_t a1, size_t a2, size_t a3) {
 	size_t ret;
 	register size_t r10 asm("r10") = a3;
 	asm volatile ("syscall" : "=a"(ret) : "a"(id), "D"(a0), "S"(a1), "d"(a2), "r"(r10) : "rcx", "r11", "memory");
 	return ret;
 }
-static inline inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t a3, size_t a4) {
+static inline size_t syscall5(size_t id, size_t a0, size_t a1, size_t a2, size_t a3, size_t a4) {
 	size_t ret;
 	register size_t r10 asm("r10") = a3;
 	register size_t r8  asm("r8" ) = a4;
