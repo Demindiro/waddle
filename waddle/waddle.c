@@ -1,5 +1,6 @@
 #include "../sys.h"
 #include "../util.h"
+#include "../netlink.h"
 
 #define PROGNAME         "waddle"
 #define PREP_DIR         "/tmp/waddle-newns"
@@ -186,6 +187,15 @@ static void write_proc_self_id_map(const char *path, const char *target_id, u32 
 	}
 }
 
+static void set_loopback_up(void) {
+	int fd;
+	u32 index;
+
+	fd = netlink_connect();
+	index = rtm_link_index(fd, "lo");
+	rtm_link_up(fd, index);
+}
+
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	int ret;
@@ -290,6 +300,10 @@ int main(int argc, char **argv, char **environ) {
 		strcpy(buf, "chdir ");
 		safe_strcat(buf, sizeof buf, conf.cwd);
 		die(buf);
+	}
+
+	if (!(conf.flags & CONFIG_FLAG_NET)) {
+		set_loopback_up();
 	}
 
 	execve(conf.child_argv[0], conf.child_argv, environ);
