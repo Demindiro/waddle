@@ -6,6 +6,15 @@ static inline int streq(const char *x, const char *y) {
 	return strcmp(x, y) == 0;
 }
 
+static inline int str_startswith(const char *s, const char *prefix) {
+	while (*prefix) {
+		if (*s != *prefix)
+			return 0;
+		s++, prefix++;
+	}
+	return 1;
+}
+
 static inline int write_str(int fd, const char *s) {
 	return write(fd, s, strlen(s));
 }

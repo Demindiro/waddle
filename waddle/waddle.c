@@ -196,6 +196,47 @@ static void set_loopback_up(void) {
 	rtm_link_up(fd, index);
 }
 
+static void exec_path(char *exe, char **argv, char **environ) {
+	char buf[4096];
+	char *path, *npath, **env;
+
+	/* unsure about the exact rules, but it appears to be:
+	 * - preceded by /, ./ or ../ : exec immediately
+	 * - otherwise, scan path
+	 */
+	if (str_startswith(exe, "/")
+			|| str_startswith(exe, "./")
+			|| str_startswith(exe, "../"))
+	{
+		execve(exe, argv, environ);
+		return;
+	}
+	path = "";
+	env = environ;
+	while (*env) {
+		if (str_startswith(*env, "PATH=")) {
+			path = *env + 5;
+			break;
+		}
+		env++;
+	}
+	while (*path) {
+		npath = path;
+		while (*npath && *npath != ':')
+			npath++;
+		if ((size_t)(npath - path) >= sizeof buf)
+			die("PATH segment too long");
+		memcpy(buf, path, npath - path);
+		buf[npath - path] = 0;
+		safe_strcat(buf, sizeof buf, "/");
+		safe_strcat(buf, sizeof buf, exe);
+		execve(buf, argv, environ);
+		if (!*npath)
+			break;
+		path = npath + 1;
+	}
+}
+
 int main(int argc, char **argv, char **environ) {
 	struct config conf;
 	int ret;
@@ -306,6 +347,6 @@ int main(int argc, char **argv, char **environ) {
 		set_loopback_up();
 	}
 
-	execve(conf.child_argv[0], conf.child_argv, environ);
-	die("exec");
+	exec_path(conf.child_argv[0], conf.child_argv, environ);
+	die("exec_path");
 }
