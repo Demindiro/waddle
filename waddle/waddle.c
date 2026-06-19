@@ -313,6 +313,7 @@ int main(int argc, char **argv, char **environ) {
 		die("fork PID");
 	if (ret != 0)
 		return wait_all_descendants();
+	setsid(); /* ignore errors */
 
 	if (!(conf.flags & CONFIG_FLAG_NO_INIT)) {
 		ret = fork();
@@ -320,6 +321,7 @@ int main(int argc, char **argv, char **environ) {
 			die("fork init");
 		if (ret != 0)
 			return run_as_init();
+		setsid();
 	}
 
 	if (pivot_root(PREP_DIR, PREP_DIR "/root") < 0)

@@ -304,6 +304,8 @@ struct ifaddrmsg {
 # define SYS_GETUID       102
 # define SYS_GETGID       104
 # define SYS_GETPPID      110
+# define SYS_GETPGRP      111
+# define SYS_SETSID       112
 # define SYS_PIVOT_ROOT   155
 # define SYS_PRCTL        157
 # define SYS_CHROOT       161
@@ -455,6 +457,9 @@ static inline int prctl4(int option, size_t a0, size_t a1, size_t a2, size_t a3)
 _Noreturn static inline void exit(int status) {
 	syscall1(SYS_EXIT, status);
 	__builtin_unreachable();
+}
+static inline int setsid(void) {
+	return syscall0(SYS_SETSID);
 }
 static inline int chroot(const char *path) {
 	return syscall1(SYS_CHROOT, (size_t)path);
