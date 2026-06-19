@@ -1,6 +1,6 @@
-#include "../sys.h"
-#include "../util.h"
-#include "../netlink.h"
+#include "sys.h"
+#include "util.h"
+#include "netlink.h"
 
 #define PROGNAME         "waddle"
 #define PREP_DIR         "/tmp/waddle-newns"
