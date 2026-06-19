@@ -35,6 +35,11 @@ static int wait_all_descendants(void) {
 	return 0;
 }
 
+static int run_as_init(void) {
+	prctl4(PR_SET_PDEATHSIG, SIGKILL, 0, 0, 0);
+	return wait_all_descendants();
+}
+
 static void usage(const char *progname, int is_err) {
 	int fd;
 
@@ -314,7 +319,7 @@ int main(int argc, char **argv, char **environ) {
 		if (ret < 0)
 			die("fork init");
 		if (ret != 0)
-			return wait_all_descendants();
+			return run_as_init();
 	}
 
 	if (pivot_root(PREP_DIR, PREP_DIR "/root") < 0)

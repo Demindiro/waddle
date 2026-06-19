@@ -275,7 +275,10 @@ struct ifaddrmsg {
 
 #define RT_SCOPE_UNIVERSE     0
 
+#define PR_SET_PDEATHSIG      1
 #define PR_SET_NAME          15
+
+#define SIGKILL               9
 
 #ifdef __x86_64__
 # define SYS_WRITE          1
