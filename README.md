@@ -16,8 +16,6 @@ It is licensed under the 0BSD for this purpose.
 - `waddle`: the main program. It sets up a new namespace for all namespace types.
   It requires a base directory as root, with an optional overlay directory.
   Requires no privileges whatsoever. Run `waddle --help` for options.
-- `waddle-veth`: experimental program for initializing a network namespace with a `veth` device.
-  Requires `cap_net_admin` and `cap_sys_admin`.
 
 ## Images
 
